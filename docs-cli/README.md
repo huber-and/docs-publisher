@@ -16,7 +16,7 @@ functionality lives here that isn't already in those libraries.
 
 > **Live example:** this tool's Maven counterpart publishes its own project's architecture documentation.
 > Compare the [generated Antora site](https://huber-and.github.io/docs-publisher) with the
-> [resulting Confluence pages](https://the-hubers.atlassian.net/wiki/spaces/DP) — same source, both targets, publicly readable.
+> [resulting Confluence pages](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture) — same source, both targets, publicly readable.
 
 ## Features
 

@@ -9,7 +9,7 @@ The **Docs Publisher Maven Plugin** integrates wiki page publishing directly int
 
 > **Live example:** this plugin publishes its own project's architecture documentation.
 > Compare the [generated Antora site](https://huber-and.github.io/docs-publisher) with the
-> [resulting Confluence pages](https://the-hubers.atlassian.net/wiki/spaces/DP) — same source, both targets, publicly readable.
+> [resulting Confluence pages](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture) — same source, both targets, publicly readable.
 
 ## Features
 

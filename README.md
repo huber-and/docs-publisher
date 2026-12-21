@@ -19,8 +19,8 @@ places by the tools in this repository. Chapter 5 in both, side by side:
 
 | Antora site | Confluence |
 | :---: | :---: |
-| [![Chapter 5 of the architecture documentation on the generated Antora site](.github/images/antora-site.png)](https://huber-and.github.io/docs-publisher) | [![The same chapter published as a Confluence page in the DP space, with the page tree in the sidebar](.github/images/confluence-space.png)](https://the-hubers.atlassian.net/wiki/spaces/DP) |
-| **[Open the site →](https://huber-and.github.io/docs-publisher)** | **[Open it in Confluence →](https://the-hubers.atlassian.net/wiki/spaces/DP)** |
+| [![Chapter 5 of the architecture documentation on the generated Antora site](.github/images/antora-site.png)](https://huber-and.github.io/docs-publisher) | [![The same chapter published as a Confluence page in the DP space, with the page tree in the sidebar](.github/images/confluence-space.png)](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture) |
+| **[Open the site →](https://huber-and.github.io/docs-publisher)** | **[Open it in Confluence →](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture)** |
 
 Navigation becomes a page tree, the diagram becomes an attachment, internal links keep working —
 and pages whose content has not changed are left untouched, so the page history stays readable.
@@ -112,7 +112,7 @@ functionality lives here that isn't already in the library modules.
 - See [`docs-cli/README.md`](docs-cli/README.md) for the full option reference.
 
 ### 6. `architecture-docs`
-**Architecture Documentation** — 📖 [read the site](https://huber-and.github.io/docs-publisher) · 🔗 [see it published in Confluence](https://the-hubers.atlassian.net/wiki/spaces/DP)
+**Architecture Documentation** — 📖 [read the site](https://huber-and.github.io/docs-publisher) · 🔗 [see it published in Confluence](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture)
 The architecture documentation of this project, written in AsciiDoc following the
 [arc42](https://arc42.org/) template, built into an Antora site and published to Confluence by
 `docs-maven-plugin` itself — so it doubles as the end-to-end example of how to use the plugin.

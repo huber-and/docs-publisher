@@ -115,7 +115,7 @@ the repository is not yet configured.
 === To Confluence
 
 The same source, published by the system itself into the Confluence space `DP` ("Docs
-Publisher"). The result is public — https://the-hubers.atlassian.net/wiki/spaces/DP[the Docs
+Publisher"). The result is public — https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture[the Docs
 Publisher space], root page "Architecture" — which makes the Antora site and the Confluence pages
 directly comparable:
 

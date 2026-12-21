@@ -92,7 +92,7 @@ pages feel native rather than pasted:
 | Link to the fragment within the page.
 
 | `ATTACHMENT`
-| `link:spec.pdf[]`
+| `+link:spec.pdf[]+`
 | `ri:attachment` reference; the file is uploaded alongside the page.
 
 | `EXTERNAL`
