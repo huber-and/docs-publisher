@@ -9,6 +9,8 @@
 **/.classpath
 **/.settings/
 **/target/
+# ...but not the Java package io.github.huber_and.docs.target (the output SPI)
+!**/src/**/target/
 **/.flattened-pom.xml
 **/dependency-reduced-pom.xml
 **/node/
