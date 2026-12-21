@@ -26,7 +26,7 @@
 		<source.plugin.version>3.4.0</source.plugin.version>
 		<surefire.plugin.version>3.6.0</surefire.plugin.version>
 		<compiler.plugin.version>3.16.0</compiler.plugin.version>
-		<jacoco.plugin.version>0.8.15</jacoco.plugin.version>
+		<jacoco.plugin.version>0.8.16</jacoco.plugin.version>
 		<maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
 		<central-publishing.plugin.version>0.11.0</central-publishing.plugin.version>
 		<frontend.plugin.version>2.0.2</frontend.plugin.version>
