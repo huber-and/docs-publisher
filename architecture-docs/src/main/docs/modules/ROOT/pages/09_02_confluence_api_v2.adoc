@@ -3,16 +3,20 @@ ifndef::imagesdir[:imagesdir: ../images]
 [[adr-2]]
 = 9.2 ADR-2: Confluence REST API v2, with one v1 exception
 
-*Status*: accepted
+*Status*: accepted; since 0.4.0 it applies to the `output-confluence` module only
 
 *Context*: Confluence Cloud offers v1 and v2. v1 is feature-complete but on the way out; v2 is the
 documented future and has no endpoint for creating attachments.
 
 *Decision*: Generate the client from the OpenAPI v2 specification. Keep exactly one v1 operation:
-`+PUT /rest/api/content/{id}/child/attachment+`.
+`+PUT /rest/api/content/{id}/child/attachment+`. Since
+xref:09_09_separate_docs_publisher.adoc[ADR-9] that client, `wiki-client`, lives in
+https://github.com/huber-and/atlassian-tools[atlassian-tools]; `output-confluence` consumes it from
+Maven Central.
 
 *Consequences*: The client stays aligned with the contract Atlassian maintains, at the cost of
-supporting Cloud only — Server and Data Center are out. The v1 exception is a known, isolated risk
+supporting Cloud only — Server and Data Center are out for the Confluence output. Other outputs
+are not bound by this decision. The v1 exception is a known, isolated risk
 tracked upstream as
 https://jira.atlassian.com/browse/CONFCLOUD-77196[CONFCLOUD-77196], which sits in *Future
 Consideration* without an ETA. The operation is not deprecated, so the exception is stable for now.

@@ -1,0 +1,106 @@
+@startuml sequence_diagram
+!theme plain
+title Docs Publisher - Publishing Flow Sequence
+
+skinparam sequenceArrowColor #0066CC
+skinparam participantBackgroundColor #E8F4F8
+skinparam participantBorderColor #0066CC
+
+actor User
+participant Publisher
+participant Configuration
+participant ServiceLoader
+participant "Parser\n(AntoraParser)" as Parser
+participant LinkResolver
+participant "Target\n(ConfluenceTarget)" as Target
+participant ConfluenceClient
+participant ConfluenceTransformer as Transformer
+participant ConfluenceAPI
+
+User -> Publisher: new Publisher(config)
+Publisher -> Configuration: getParserClass(), getInput()
+alt parserClass set
+  Publisher -> Publisher: load class without initializing it,\nverify it implements Parser
+else by name (default "antora")
+  Publisher -> ServiceLoader: load(Parser), match name()
+end
+note right of Publisher
+  An unknown name or a class that does
+  not implement Parser is rejected before
+  anything is read
+end note
+Publisher -> Parser: init(config)
+Publisher -> Configuration: getOutput()
+Publisher -> ServiceLoader: load(Target), match name()\n(default "confluence")
+ServiceLoader --> Publisher: Target
+
+User -> Publisher: publish()
+Publisher -> Configuration: getMappers()
+Configuration --> Publisher: Set<Mapper>
+
+group Phase 1: parse every mapper
+  loop For each mapper
+    Publisher -> Parser: resolvePages(path)
+    Parser --> Publisher: List<Page> (hierarchy)
+
+    Publisher -> Publisher: dump(pages) [logging]
+  end
+end
+
+note over Publisher, LinkResolver
+  Cross-space links can only be resolved
+  once the page trees of all mappers are known
+end note
+
+Publisher -> LinkResolver: of(MapperPages per mapper)
+LinkResolver --> Publisher: link index
+Publisher -> Target: init(config, parser, resolver)
+Target -> Transformer: new ConfluenceTransformer(resolver, JiraOptions)
+Target -> ConfluenceClient: new ConfluenceClient(config, parser, transformer)
+
+group Phase 2: publish every mapper
+loop For each mapper
+  Publisher -> Target: publish(mapper, pages)
+  Target -> ConfluenceClient: updatePages(mapper, pages)
+
+  ConfluenceClient -> ConfluenceAPI: getSpaces(space)
+  ConfluenceAPI --> ConfluenceClient: Space info
+
+  opt if root page configured
+    ConfluenceClient -> ConfluenceAPI: createPage() or updatePage()
+    ConfluenceAPI --> ConfluenceClient: PageBulk (root)
+  end
+
+  loop For each page (recursively)
+    ConfluenceClient -> Parser: loadContent(page)
+    Parser --> ConfluenceClient: Element (HTML)
+
+    ConfluenceClient -> Transformer: transform(page, content)
+    Transformer -> LinkResolver: resolve(currentPage, href)
+    LinkResolver --> Transformer: LinkTarget (page, anchor,\nattachment, external, unresolved)
+    Transformer --> ConfluenceClient: Result (storage format)
+
+    opt content hash differs from page-content-hash
+      ConfluenceClient -> ConfluenceAPI: updatePage(pageId, body)
+      ConfluenceClient -> ConfluenceAPI: set page property page-content-hash
+    end
+
+    loop For each changed attachment
+      ConfluenceClient -> ConfluenceAPI: createOrUpdateAttachments()
+    end
+  end
+
+  opt if root page configured
+    ConfluenceClient -> ConfluenceAPI: getDescendants(rootId)
+    ConfluenceAPI --> ConfluenceClient: List<DescendantsResponse>
+    ConfluenceClient -> ConfluenceClient: findOrphans(descendants, touched)
+    alt deleteOrphans enabled
+      ConfluenceClient -> ConfluenceAPI: trashPage(orphanId)
+    else deleteOrphans disabled
+      ConfluenceClient -> ConfluenceClient: report orphans in the log only
+    end
+  end
+end
+end
+
+@enduml

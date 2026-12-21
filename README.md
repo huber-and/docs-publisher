@@ -1,12 +1,16 @@
-# Atlassian Tools
+# Docs Publisher
 
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.huber-and.atlassian/atlassian-maven-plugin?label=Maven%20Central)](https://mvnrepository.com/artifact/io.github.huber-and.atlassian/atlassian-maven-plugin)
-[![Build](https://img.shields.io/github/actions/workflow/status/huber-and/atlassian-tools/build.yml?branch=main&label=build)](https://github.com/huber-and/atlassian-tools/actions/workflows/build.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.huber-and.docs/docs-maven-plugin?label=Maven%20Central)](https://mvnrepository.com/artifact/io.github.huber-and.docs/docs-maven-plugin)
+[![Build](https://img.shields.io/github/actions/workflow/status/huber-and/docs-publisher/build.yml?branch=main&label=build)](https://github.com/huber-and/docs-publisher/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-21%2B-orange)](https://adoptium.net/)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/huber-and/atlassian-tools/badge)](https://scorecard.dev/viewer/?uri=github.com/huber-and/atlassian-tools)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/huber-and/docs-publisher/badge)](https://scorecard.dev/viewer/?uri=github.com/huber-and/docs-publisher)
 
-A comprehensive suite of Java tools and libraries designed to streamline integration with Atlassian Confluence. This project provides a robust REST API client, a powerful HTML publishing utility, and a Maven plugin to automate your documentation workflow.
+Publishes documentation written in AsciiDoc and built with Antora to a wiki — Confluence today,
+with XWiki (the open-source EU alternative that openDesk uses as its wiki) planned as the next
+target. Inputs and outputs are pluggable: a library, a Maven plugin and a standalone CLI share the
+same publisher, which reads the local content with an *input* (`antora`) and writes it with an
+*output* (`confluence`), each selected by name and extensible with your own implementations.
 
 ## Same source, both targets
 
@@ -15,8 +19,8 @@ places by the tools in this repository. Chapter 5 in both, side by side:
 
 | Antora site | Confluence |
 | :---: | :---: |
-| [![Chapter 5 of the architecture documentation on the generated Antora site](.github/images/antora-site.png)](https://huber-and.github.io/atlassian-tools) | [![The same chapter published as a Confluence page, with the page tree in the sidebar](.github/images/confluence-space.png)](https://the-hubers.atlassian.net/wiki/spaces/AT/pages/65437698/Architecture) |
-| **[Open the site →](https://huber-and.github.io/atlassian-tools)** | **[Open it in Confluence →](https://the-hubers.atlassian.net/wiki/spaces/AT/pages/65437698/Architecture)** |
+| [![Chapter 5 of the architecture documentation on the generated Antora site](.github/images/antora-site.png)](https://huber-and.github.io/docs-publisher) | [![The same chapter published as a Confluence page in the DP space, with the page tree in the sidebar](.github/images/confluence-space.png)](https://the-hubers.atlassian.net/wiki/spaces/DP) |
+| **[Open the site →](https://huber-and.github.io/docs-publisher)** | **[Open it in Confluence →](https://the-hubers.atlassian.net/wiki/spaces/DP)** |
 
 Navigation becomes a page tree, the diagram becomes an attachment, internal links keep working —
 and pages whose content has not changed are left untouched, so the page history stays readable.
@@ -29,58 +33,91 @@ there, without a site build for every review round, use
 [Antora Studio](https://github.com/huber-and/antora-studio): a desktop app that opens the Antora
 playbook and renders each page live as you edit it.
 
+## Moved from atlassian-tools
+
+The publisher, the Maven plugin and the CLI started out in
+[atlassian-tools](https://github.com/huber-and/atlassian-tools) and were released there up to
+0.3.x under the coordinates `io.github.huber-and.atlassian:*`. With a second output on the way they
+no longer fit under "Atlassian", so they moved here; atlassian-tools keeps the Confluence REST
+client `wiki-client`, which this project uses as an ordinary dependency. The history of the moved
+modules is preserved in this repository.
+
+Upgrading from atlassian-tools:
+
+| Before (atlassian-tools ≤ 0.3.x) | Now (docs-publisher 0.4.0+) |
+| :--- | :--- |
+| `io.github.huber-and.atlassian:wiki-publisher` | `io.github.huber-and.docs:docs-publisher-core`, plus `input-antora` and `output-confluence` |
+| `io.github.huber-and.atlassian:atlassian-maven-plugin` | `io.github.huber-and.docs:docs-maven-plugin` |
+| `io.github.huber-and.atlassian:atlassian-cli` | `io.github.huber-and.docs:docs-cli` (launcher script `docs-publisher`) |
+| goal `atlassian:publish` | goal `docs:publish` |
+| `<spaceKey>` / `spaceKey:` / `--space-key` | `<space>` / `space:` / `--space` — the old names are still accepted |
+| properties `atlassian.skip`, `atlassian.jiraUrl`, `atlassian.jiraRendering`, `atlassian.jiraDetectLinks`, `page.parser` | `docs.skip`, `docs.jiraUrl`, `docs.jiraRendering`, `docs.jiraDetectLinks`, `docs.parserClass` |
+| Jira settings as typed fields of `Configuration` | Still available as `jira*` parameters and flags; internally the Confluence output's options `jira.url`, `jira.rendering`, `jira.detectLinks` |
+| `parserClass` `io.github.huber_and.atlassian.wiki.parser.AntoraParser` | input `antora` (the default) — the old class name is still mapped to it, with a warning |
+| Java packages `io.github.huber_and.atlassian.*` | `io.github.huber_and.docs.*` |
+
+What a published page looks like does not change: the content hash stored on each Confluence page
+and on each attachment is computed and stored exactly as before, so the first run after the
+upgrade does not republish pages whose content is unchanged.
+
 ## Project Modules
 
 This multi-module Maven project consists of the following components:
 
-### 1. `wiki-client`
-**Confluence REST API Client**
-A strongly-typed, auto-generated Java client for the Confluence Cloud REST API (v2).
-- **Package**: `net.atlassian.wiki.rest`
+### 1. `docs-publisher-core`
+**Publisher and extension points**
+The format-neutral core: the `Page` tree, `Configuration`, the `Publisher` workflow, the link
+resolver, and the two SPIs everything else plugs into.
 - **Features**:
-  - Full coverage of Confluence V2 API.
-  - Specialized support for attachment management (V1 API).
-  - Built with **Java 21** and **Jakarta EE**.
-  - Powered by **Apache HttpClient 5**.
+  - `Parser` SPI for inputs and `Target` SPI for outputs, both found by name via `java.util.ServiceLoader`.
+  - Two-phase publish: all mappers are parsed first, so links across spaces resolve.
+  - Input- and output-specific settings as plain key/value `options`.
+- See [`docs-publisher-core/README.md`](docs-publisher-core/README.md).
 
-### 2. `wiki-publisher`
-**HTML to Confluence Publisher**
-A utility library that parses local documentation (HTML/Antora) and publishes it to Confluence.
+### 2. `input-antora`
+**Antora input** (`antora`, the default)
+Reads a generated Antora HTML site and builds the page tree from its navigation.
+
+### 3. `output-confluence`
+**Confluence output** (`confluence`, the default)
+Transforms the pages into Confluence Storage Format and publishes them.
 - **Features**:
-  - Parses HTML structures (optimized for Antora).
-  - Transforms content into Confluence Storage Format.
-  - Preserves page hierarchy and structure.
-  - Handles attachments and images.
+  - Preserves page hierarchy and structure; navigation becomes the page tree.
+  - Handles attachments and images, internal links, admonitions and Jira issue keys.
+  - Skips unchanged pages and attachments; moves orphaned pages to the trash.
+  - Talks to Confluence through [`wiki-client`](https://github.com/huber-and/atlassian-tools/tree/main/wiki-client)
+    (`io.github.huber-and.atlassian:wiki-client`), an external dependency from atlassian-tools.
 
-### 3. `atlassian-maven-plugin`
+### 4. `docs-maven-plugin`
 **Maven Integration**
-A Maven plugin that brings the power of the `wiki-publisher` directly into your build lifecycle.
-- **Goal**: `atlassian:publish`
+A Maven plugin that brings the publisher directly into your build lifecycle.
+- **Goal**: `docs:publish`
 - **Features**:
   - Automate documentation publishing as part of `mvn site` or `mvn deploy`.
-  - Flexible configuration for mapping local directories to Confluence spaces.
+  - Flexible configuration for mapping local directories to wiki spaces.
   - Secure credential management via Maven `settings.xml`.
+- See [`docs-maven-plugin/README.md`](docs-maven-plugin/README.md).
 
-### 4. `atlassian-cli`
+### 5. `docs-cli`
 **Standalone CLI**
-A dependency-free command-line tool for publishing documentation to Confluence outside Maven —
-for Gradle projects, plain scripts, and non-Maven CI pipelines. A thin wrapper around
-`wiki-publisher`: no functionality lives here that isn't already in that library.
+A dependency-free command-line tool for publishing documentation outside Maven — for Gradle
+projects, plain scripts, and non-Maven CI pipelines. A thin wrapper around the publisher: no
+functionality lives here that isn't already in the library modules.
 - **Features**:
   - Single self-contained executable jar (no runtime dependencies to resolve).
   - Single- or multi-mapper publishing (a YAML `--config` file for several spaces at once).
   - No plaintext password flag — credentials come from environment variables, a
     permission-checked file, or an interactive prompt.
-  - Same pluggable-parser mechanism as `wiki-publisher`, extensible via `--plugin-dir`.
-- See [`cli/README.md`](cli/README.md) for the full option reference.
+  - Inputs, outputs and parsers from additional jars via `--plugin-dir`.
+- See [`docs-cli/README.md`](docs-cli/README.md) for the full option reference.
 
-### 5. `architecture-docs`
-**Architecture Documentation** — 📖 [read the site](https://huber-and.github.io/atlassian-tools) · 🔗 [see it published in Confluence](https://the-hubers.atlassian.net/wiki/spaces/AT/pages/65437698/Architecture)
+### 6. `architecture-docs`
+**Architecture Documentation** — 📖 [read the site](https://huber-and.github.io/docs-publisher) · 🔗 [see it published in Confluence](https://the-hubers.atlassian.net/wiki/spaces/DP)
 The architecture documentation of this project, written in AsciiDoc following the
 [arc42](https://arc42.org/) template, built into an Antora site and published to Confluence by
-`atlassian-maven-plugin` itself — so it doubles as the end-to-end example of how to use the plugin.
+`docs-maven-plugin` itself — so it doubles as the end-to-end example of how to use the plugin.
 - Build the site: `mvn -pl architecture-docs clean compile`
-- Publish to Confluence: `mvn -pl architecture-docs clean compile atlassian:publish`
+- Publish to Confluence: `mvn -pl architecture-docs clean compile docs:publish`
 - Published to GitHub Pages by `.github/workflows/pages.yml` and to Confluence by `.github/workflows/confluence.yml`, both on push
 
 ## Requirements
@@ -92,25 +129,25 @@ The architecture documentation of this project, written in AsciiDoc following th
 
 All artifacts are available via Maven.
 
-### Using the Client Library
-
-Add the dependency to your project:
-
-```xml
-<dependency>
-    <groupId>io.github.huber-and.atlassian</groupId>
-    <artifactId>wiki-client</artifactId>
-    <version>${atlassian-tools.version}</version>
-</dependency>
-```
-
 ### Using the Publisher Library
 
+The core plus the input and output you want to use:
+
 ```xml
 <dependency>
-    <groupId>io.github.huber-and.atlassian</groupId>
-    <artifactId>wiki-publisher</artifactId>
-    <version>${atlassian-tools.version}</version>
+    <groupId>io.github.huber-and.docs</groupId>
+    <artifactId>docs-publisher-core</artifactId>
+    <version>0.4.0</version>
+</dependency>
+<dependency>
+    <groupId>io.github.huber-and.docs</groupId>
+    <artifactId>input-antora</artifactId>
+    <version>0.4.0</version>
+</dependency>
+<dependency>
+    <groupId>io.github.huber-and.docs</groupId>
+    <artifactId>output-confluence</artifactId>
+    <version>0.4.0</version>
 </dependency>
 ```
 
@@ -122,14 +159,14 @@ Configure the plugin in your `pom.xml`:
 <build>
     <plugins>
         <plugin>
-            <groupId>io.github.huber-and.atlassian</groupId>
-            <artifactId>atlassian-maven-plugin</artifactId>
-            <version>${atlassian-tools.version}</version>
+            <groupId>io.github.huber-and.docs</groupId>
+            <artifactId>docs-maven-plugin</artifactId>
+            <version>0.4.0</version>
             <configuration>
                 <url>https://your-domain.atlassian.net/wiki</url>
                 <mappers>
                     <mapper>
-                        <spaceKey>DOCS</spaceKey>
+                        <space>DOCS</space>
                         <root>Architecture</root>
                         <path>src/docs/site</path>
                     </mapper>
@@ -144,7 +181,7 @@ Configure the plugin in your `pom.xml`:
 
 | Element | Default | Description |
 |---|---|---|
-| `spaceKey` | — | The Confluence space key to publish into. Required. |
+| `space` | — | The space to publish into (Confluence: the space key). Required. `spaceKey` is accepted as the former name. |
 | `path` | — | Local directory containing the generated site. Required. |
 | `root` | — | Title of the page all content is created under. Without it, pages are created at space level. |
 | `deleteOrphans` | `true` | Move pages below `root` that no longer exist locally to the Confluence trash. |
@@ -159,7 +196,7 @@ Pages are deleted into the trash, never purged, so anything removed by mistake c
 #### Skipping the publish
 
 ```bash
-mvn atlassian:publish -Datlassian.skip=true
+mvn docs:publish -Ddocs.skip=true
 ```
 
 ### Using the CLI
@@ -167,12 +204,12 @@ mvn atlassian:publish -Datlassian.skip=true
 No Maven required. Easiest via the launcher script, which always runs the latest release:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/huber-and/atlassian-tools/main/cli/scripts/atlassian-cli -o atlassian-cli
-chmod +x atlassian-cli
-./atlassian-cli --url https://your-domain.atlassian.net/wiki --space-key DOCS --path src/docs/site
+curl -fsSL https://raw.githubusercontent.com/huber-and/docs-publisher/main/docs-cli/scripts/docs-publisher -o docs-publisher
+chmod +x docs-publisher
+./docs-publisher --url https://your-domain.atlassian.net/wiki --space DOCS --path src/docs/site
 ```
 
-A PowerShell equivalent is available for Windows. See [`cli/README.md`](cli/README.md) for the
+A PowerShell equivalent is available for Windows. See [`docs-cli/README.md`](docs-cli/README.md) for the
 full option reference, the Windows launcher, multi-space publishing via a YAML `--config` file,
 and how credentials are resolved.
 
@@ -187,7 +224,7 @@ mvn clean install
 To build a specific module:
 
 ```bash
-mvn -pl wiki-client clean install
+mvn -pl docs-publisher-core clean install
 ```
 
 ## License

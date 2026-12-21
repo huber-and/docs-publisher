@@ -3,7 +3,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 [[adr-6]]
 = 9.6 ADR-6: Pluggable parser via a class name, resolved defensively
 
-*Status*: accepted (0.3.0)
+*Status*: accepted (0.3.0), superseded in part by xref:09_09_separate_docs_publisher.adoc[ADR-9] (0.4.0)
 
 *Context*: The Antora parser is the only source-format implementation, but the interface was
 already there. Making it configurable turns the library into something reusable for other formats.
@@ -17,3 +17,7 @@ falling back to the library's own.
 A `Class<?>` parameter was rejected for two reasons: Maven's converter resolves such a value in
 the Maven core class realm, which cannot see plugin-realm classes, and it initializes the class
 while converting — running code before any type check.
+
+Since 0.4.0, inputs are primarily selected by name (`input`) through `ServiceLoader`; `parserClass`
+remains for parsers that are not registered as a service, and the defensive loading above still
+applies to it.

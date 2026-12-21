@@ -3,15 +3,15 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 
 	<parent>
-		<groupId>io.github.huber-and.atlassian</groupId>
-		<artifactId>atlassian-tools</artifactId>
+		<groupId>io.github.huber-and.docs</groupId>
+		<artifactId>docs-publisher-parent</artifactId>
 		<version>${revision}${changelist}</version>
 		<relativePath>../</relativePath>
 	</parent>
 	<modelVersion>4.0.0</modelVersion>
 	<artifactId>architecture-docs</artifactId>
 	<packaging>pom</packaging>
-	<description>Architecture documentation of Atlassian Tools, published with its own Maven plugin</description>
+	<description>Architecture documentation of Docs Publisher, published with its own Maven plugin</description>
 
 	<properties>
 		<!-- Node 24 is the current Active LTS (Krypton); npm pinned to the
@@ -69,21 +69,22 @@
 				</executions>
 			</plugin>
 			<plugin>
-				<groupId>io.github.huber-and.atlassian</groupId>
-				<artifactId>atlassian-maven-plugin</artifactId>
+				<groupId>io.github.huber-and.docs</groupId>
+				<artifactId>docs-maven-plugin</artifactId>
 				<version>${revision}${changelist}</version>
 				<configuration>
 					<url>${private.wiki.url}</url>
 					<serverId>${private.wiki.serverId}</serverId>
+					<output>confluence</output>
 					<mappers>
 						<mapper>
-							<spaceKey>AT</spaceKey>
+							<space>DP</space>
 							<root>Architecture</root>
 							<path>${project.basedir}/target/docs/docs/main</path>
 						</mapper>
 <!--
 						<mapper>
-							<spaceKey>arc42sample1</spaceKey>
+							<space>arc42sample1</space>
 							<root>Architecture</root>
 							<path>${project.basedir}/target/docs/docs/main</path>
 						</mapper>

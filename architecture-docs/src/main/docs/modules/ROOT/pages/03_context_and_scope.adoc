@@ -12,17 +12,19 @@ ifndef::imagesdir[:imagesdir: ../images]
    └──────────────────┘                                   │
                                                           │ checkout
                                                           ▼
-   ┌──────────────────┐      mvn ... publish     ┌──────────────────┐
+   ┌──────────────────┐   mvn docs:publish /     ┌──────────────────┐
    │   Build (local   │ ◄──────────────────────► │  Antora site     │
-   │    or CI)        │                          │  (HTML in target)│
-   └────────┬─────────┘                          └──────────────────┘
+   │    or CI)        │   docs-publisher         │  (HTML in target)│
+   └────────┬─────────┘          input: antora   └──────────────────┘
             │
-            │ REST (v2 + v1 for attachments)
+            │ output: confluence (REST v2 + v1 for attachments)
+            │ output: xwiki      (planned, REST)
             ▼
    ┌──────────────────┐        reads             ┌──────────────────┐
-   │  Confluence      │ ───────────────────────► │  Documentation   │
-   │  Cloud space     │                          │     reader       │
-   └──────────────────┘                          └──────────────────┘
+   │  Wiki space      │ ───────────────────────► │  Documentation   │
+   │  Confluence Cloud│                          │     reader       │
+   │  (XWiki planned) │                          └──────────────────┘
+   └──────────────────┘
 ....
 
 [options="header",cols="1,2,2"]
@@ -31,20 +33,24 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Documentation author
 | AsciiDoc sources and images in the repository. Never interacts with the system directly.
-| Their content, visible in Confluence.
+| Their content, visible in the wiki.
 
-| Build (Maven, local or CI)
-| Plugin configuration from `pom.xml`, the generated Antora site on disk, credentials from
-  `settings.xml`.
+| Build (Maven, CLI, local or CI)
+| Plugin configuration from `pom.xml` or CLI arguments and YAML, the generated Antora site on disk,
+  credentials from `settings.xml`, the environment or a credentials file.
 | Build log with the publishing report; a failed build if publishing fails.
 
-| Confluence Cloud
+| Confluence Cloud (output `confluence`)
 | Existing pages, page properties, attachments and space metadata.
 | Created, updated and trashed pages; uploaded attachments; page properties.
 
+| XWiki (output `xwiki`, planned)
+| Existing pages and attachments of the target space.
+| Created, updated and removed pages; uploaded attachments.
+
 | Documentation reader
 | —
-| Confluence pages with a native look: resolved links, real attachments, Confluence macros.
+| Wiki pages with a native look: resolved links, real attachments, the wiki's own macros.
 |===
 
 == Technical Context
@@ -53,19 +59,29 @@ ifndef::imagesdir[:imagesdir: ../images]
 |===
 | Interface | Protocol / Format | Purpose
 
-| Antora site
+| Antora site (input `antora`)
 | Local file system, XHTML
 | The parser reads `index.html` for the navigation and each page's `article.doc` element for its
   content. Images and downloadable files are read from the site directory.
 
-| Confluence REST API v2
+| Confluence REST API v2 (output `confluence`)
 | HTTPS, JSON
 | Spaces, pages, page properties, descendants. Everything except attachment creation.
 
-| Confluence REST API v1
+| Confluence REST API v1 (output `confluence`)
 | HTTPS, `multipart/form-data`
 | `+PUT /rest/api/content/{id}/child/attachment+` — the only way to create an attachment.
   Requires the header `X-Atlassian-Token: nocheck`.
+
+| XWiki REST API (output `xwiki`, planned)
+| HTTPS
+| Not implemented yet; the instance and hosting are not chosen.
+
+| `wiki-client` (Maven Central)
+| Java library
+| The generated Confluence REST client, maintained in
+  https://github.com/huber-and/atlassian-tools[atlassian-tools] and used by `output-confluence`
+  only. An external dependency, not part of this repository.
 
 | Maven `settings.xml`
 | Maven API, encrypted or plain
@@ -76,17 +92,17 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 The boundaries matter as much as the features, so they are stated explicitly:
 
-* *No reverse sync.* Content flows from Git to Confluence only. Edits made in Confluence are
+* *No reverse sync.* Content flows from Git to the wiki only. Edits made in the wiki are
   overwritten on the next publish — the space is a build artifact, not a source.
 * *No AsciiDoc rendering.* Antora does that. The system consumes generated HTML, which is why it
   inherits Antora's cross-reference resolution and module handling for free.
-* *No Confluence Server or Data Center.* API v2 is Cloud-only, see
-  xref:02_architecture_constraints.adoc[].
-* *No page-level access control.* Permissions are managed in Confluence; the tool publishes with
+* *No Confluence Server or Data Center.* The Confluence output uses API v2, which is Cloud-only,
+  see xref:02_architecture_constraints.adoc[].
+* *No page-level access control.* Permissions are managed in the wiki; the tool publishes with
   the rights of the configured account.
 * *No incremental site build.* Antora regenerates the whole site; the publisher decides per page
   whether anything needs to be written.
 
-CAUTION: Because there is no reverse sync, a page edited directly in Confluence loses those edits
+CAUTION: Because there is no reverse sync, a page edited directly in the wiki loses those edits
 at the next build. Publishing into a space where people also author by hand is a
 configuration mistake, not a supported mode.

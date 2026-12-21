@@ -7,22 +7,26 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 *Context*: xref:09_07_three_artifacts.adoc[ADR-7] anticipated this — splitting into three
 artifacts was justified partly because it makes a future CLI "a small addition rather than a
-rewrite," provided no Maven type leaks into `wiki-publisher`. Maven-only distribution excludes
+rewrite," provided no Maven type leaks into the publisher library. Maven-only distribution excludes
 Gradle projects, plain scripts and non-Maven CI pipelines from using this project at all.
 
-*Decision*: A fourth artifact, `atlassian-cli`, depends only on `wiki-publisher` and does nothing
-but turn command-line input into a `Configuration` and call `Publisher.publish()` — no new
-business logic anywhere else. It ships two artifacts from one build: a thin jar for Maven Central,
-and a shaded jar attached to GitHub Releases for dependency-free `java -jar` use. Argument parsing
-is hand-written rather than via a parsing library, keeping the module's own dependency footprint
-to `wiki-publisher` plus `jackson-dataformat-yaml` for the multi-mapper configuration file — a
-natural extension of the Jackson family already used elsewhere in the project, not a new kind of
-dependency. Credentials follow a different rule than the Maven plugin's "no CLI property": the CLI
-has no `--password` flag at all, because a standalone process's argv is visible via shell history
-and `ps`/`/proc` for as long as it runs — a broader exposure than the Maven-specific "leaks into a
-CI log" threat xref:11_technical_risks.adoc[] and `SECURITY.md` originally described for the
-plugin.
+*Decision*: A separate artifact — introduced as `atlassian-cli`, since 0.4.0 `docs-cli` — depends
+only on the publisher library (`docs-publisher-core` plus the bundled `input-antora` and
+`output-confluence`) and does nothing but turn command-line input into a `Configuration` and call
+`Publisher.publish()` — no new business logic anywhere else. It ships two artifacts from one build:
+a thin jar for Maven Central, and a shaded jar (`docs-cli-<version>-shaded.jar`) attached to GitHub
+Releases for dependency-free `java -jar` use, wrapped by the launcher scripts `docs-publisher` and
+`docs-publisher.ps1`. Argument parsing is hand-written rather than via a parsing library, keeping
+the module's own dependency footprint to the publisher library plus `jackson-dataformat-yaml` for
+the multi-mapper configuration file — a natural extension of the Jackson family already used
+elsewhere in the project, not a new kind of dependency. Credentials follow a different rule than
+the Maven plugin's "no CLI property": the CLI has no `--password` flag at all, because a standalone
+process's argv is visible via shell history and `ps`/`/proc` for as long as it runs — a broader
+exposure than the Maven-specific "leaks into a CI log" threat xref:11_technical_risks.adoc[] and
+`SECURITY.md` originally described for the plugin.
 
-*Consequences*: Confirms ADR-7's premise — the CLI added no code to `wiki-publisher` or
-`wiki-client`. Cost: a fourth artifact to release and document, and a CLI-specific paragraph in
+*Consequences*: Confirms ADR-7's premise — the CLI added no code to the publisher library or to
+`wiki-client`. Cost: one more artifact to release and document, and a CLI-specific paragraph in
 `SECURITY.md`'s threat model, since the original wording only covered Maven's `-D` mechanism.
+Since xref:09_09_separate_docs_publisher.adoc[ADR-9], jars in `--plugin-dir` can contribute inputs
+and outputs as well as parsers, selected with `--input` and `--output`.

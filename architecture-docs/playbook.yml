@@ -3,11 +3,11 @@
 # Used by .github/workflows/pages.yml. For local previews use local-playbook.yml,
 # which reads the working tree and points at the Confluence space instead.
 site:
-  title: Atlassian Tools — Architecture
+  title: Docs Publisher — Architecture
   start_page: docs::index.adoc
   # Must include the repository path segment, otherwise sitemap, canonical and 404
   # URLs point at the domain root.
-  url: https://huber-and.github.io/atlassian-tools
+  url: https://huber-and.github.io/docs-publisher
 content:
   sources:
     # url is resolved relative to this playbook, so ../ is the repository root.

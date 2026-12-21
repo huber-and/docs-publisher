@@ -13,19 +13,26 @@ Requirements: **JDK 21** and **Maven 3.9.2** or later (the Maven floor comes fro
 tooling, not from the code). Node and Antora are downloaded into the build by
 `frontend-maven-plugin` where they are needed — no global installation required.
 
-The reactor has five modules, in dependency order:
+The reactor has six modules, in dependency order:
 
 | Module | What it knows about |
 | :--- | :--- |
-| `wiki-client` | the Confluence HTTP API, nothing about documentation |
-| `wiki-publisher` | documentation structure and the publishing workflow, nothing about Maven |
-| `atlassian-maven-plugin` | Maven parameters, `settings.xml`, the build lifecycle |
-| `cli` | argv parsing and credential resolution, nothing about Maven or the parser internals |
+| `docs-publisher-core` | the page tree and the publishing workflow, nothing about a particular source format, wiki or Maven |
+| `input-antora` | the structure of a generated Antora site, nothing about the wiki |
+| `output-confluence` | Confluence: the storage format and, through `wiki-client`, the HTTP API |
+| `docs-maven-plugin` | Maven parameters, `settings.xml`, the build lifecycle |
+| `docs-cli` | argv parsing and credential resolution, nothing about Maven or the parser internals |
 | `architecture-docs` | neither — it is the documentation and the end-to-end example |
 
-Please keep that separation: no Maven type may leak into `wiki-publisher`, because that is what
-keeps the library usable outside a Maven build — the CLI module is the direct proof, depending on
-nothing but `wiki-publisher` itself.
+The Confluence REST client `wiki-client` is not part of this reactor: it lives in
+[atlassian-tools](https://github.com/huber-and/atlassian-tools), where this project started, and is
+an ordinary dependency of `output-confluence`.
+
+Please keep that separation: no Maven type may leak into the library modules, because that is what
+keeps them usable outside a Maven build — the CLI module is the direct proof, depending on nothing
+but the core, the input and the output. Likewise nothing Confluence-specific belongs in
+`docs-publisher-core`: it goes into `output-confluence`, reachable through the `Target` interface
+and the free-form `options`, so that a second output such as XWiki can be added beside it.
 
 ## Tests
 
@@ -57,11 +64,11 @@ very welcome.
 
 ## Two things that will surprise you
 
-**The OpenAPI specification is patched.** `wiki-client` is generated from
-`src/main/openapi/ConfluenceV2.json`, and that file is *not* upstream verbatim. After refreshing it
-from Atlassian, four `likes/count` response schemas need their title changed from `Integer` to
-`Count`, otherwise the generator emits a model class that clashes with `java.lang.Integer` and the
-build does not compile. The `wiki-client` README documents the exact change.
+**The content hashes are a contract with already published spaces.** The Confluence output stores
+the hash of each page in the `page-content-hash` page property and the hash of each attachment as
+`sha256:<hex>` in its comment. Renaming either, or changing what goes into the hash, republishes
+every page on the next run — so they stayed unchanged when the project moved from atlassian-tools,
+and they should stay unchanged unless there is a very good reason.
 
 **The documentation publishes itself.** `architecture-docs` holds this project's arc42
 documentation, which is built with Antora and published by this very plugin. To see it locally:

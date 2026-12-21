@@ -1,0 +1,94 @@
+@startuml process_flow
+!theme plain
+title Docs Publisher - Processing Flow
+
+skinparam backgroundColor #FAFAFA
+skinparam activityBackgroundColor #E8F4F8
+skinparam activityBorderColor #0066CC
+skinparam arrowColor #333333
+
+start
+
+:Load Configuration
+  (docs:publish, docs-publisher CLI or Java);
+
+:Initialize Publisher
+  - Resolve the input: parserClass (loaded without
+    initializing it, rejected unless a Parser)
+    or input by name via ServiceLoader
+  - Call init(config) on the parser
+  - Resolve the output by name via ServiceLoader
+  - Unknown name: fail with the available names;
+
+partition "Phase 1: parse" {
+  :For each configured Space Mapper;
+
+  :Parse Source Documentation (input)
+    - Read index.html
+    - Extract page hierarchy;
+
+  :Resolve Pages
+    - Create Page tree structure
+    - Load page source paths;
+
+  :Log Page Hierarchy;
+
+  :Next mapper;
+}
+
+:Build Link Index
+  - Combine the page trees of all mappers
+  - Enables cross-space links by title and space;
+
+:Initialize Target
+  target.init(config, parser, resolver)
+  (Confluence: create transformer and client);
+
+partition "Phase 2: publish (Confluence output)" {
+  :For each configured Space Mapper:
+  target.publish(mapper, pages);
+
+  :For each Page (recursively);
+
+:Get or Create Page in Confluence
+  - Check if exists
+  - Create if not found;
+
+:Load Page Content (input);
+
+:Transform Content
+  - Parse HTML
+  - Resolve internal links via the link index
+  - Convert admonitions and code blocks
+  - Convert to Confluence storage format
+  - Extract attachments;
+
+:Update Page Body
+  - Skip if page-content-hash is unchanged
+  - Set page properties;
+
+:Upload Attachments
+  - For each changed attachment
+  - Upload to Confluence;
+
+:Process Child Pages (recursive);
+
+:End of page processing;
+
+  :Clean Up Orphans
+    - Find pages below root that no longer exist locally
+    - Move to trash, or report only
+      when deleteOrphans is disabled;
+
+  :Next mapper;
+}
+
+:End of publisher;
+
+:Handle Errors
+  - Log failures
+  - Continue with next mapper;
+
+stop
+
+@enduml

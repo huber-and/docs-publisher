@@ -31,9 +31,10 @@ on:
     branches: [ "main" ]
     paths:
       - 'architecture-docs/**'
-      - 'wiki-publisher/**'
-      - 'wiki-client/**'
-      - 'maven-plugin/**'
+      - 'docs-publisher-core/**'
+      - 'input-antora/**'
+      - 'output-confluence/**'
+      - 'docs-maven-plugin/**'
       - '.github/workflows/confluence.yml'
   workflow_dispatch:
 
@@ -86,7 +87,7 @@ jobs:
       # previous step generated in target/.
       - name: Publish to Confluence
         run: >
-          ./mvnw -B -pl architecture-docs atlassian:publish
+          ./mvnw -B -pl architecture-docs docs:publish
           -Dprivate.wiki.url="$CONFLUENCE_URL"
           -Dprivate.wiki.serverId=confluence
         env:

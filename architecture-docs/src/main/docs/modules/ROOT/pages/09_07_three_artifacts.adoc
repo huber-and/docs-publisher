@@ -3,16 +3,23 @@ ifndef::imagesdir[:imagesdir: ../images]
 [[adr-7]]
 = 9.7 ADR-7: Split into three artifacts
 
-*Status*: accepted
+*Status*: accepted; extended by xref:09_09_separate_docs_publisher.adoc[ADR-9] (0.4.0)
 
 *Context*: Everything could live in the Maven plugin. That would be less to publish and less to
 version.
 
 *Decision*: Three artifacts along the axis of what each knows about — `wiki-client` (HTTP API),
-`wiki-publisher` (domain), `atlassian-maven-plugin` (build adapter).
+`wiki-publisher` (domain), `atlassian-maven-plugin` (build adapter), all under
+`io.github.huber-and.atlassian`.
 
 *Consequences*: `wiki-publisher` is usable from any JVM application, which is what makes a future
 CLI or Gradle plugin a small addition rather than a rewrite. The rule that keeps this true is that
 no Maven type may leak into the publisher. Cost: three artifacts to release, though a single
 `+${revision}+` keeps them in lockstep. xref:09_08_standalone_cli.adoc[ADR-8] is that future CLI
 arriving.
+
+NOTE: 0.4.0 applies the same axis one level further (xref:09_09_separate_docs_publisher.adoc[ADR-9]).
+The domain library is split into `docs-publisher-core`, `input-antora` and `output-confluence`, the
+adapters become `docs-maven-plugin` and `docs-cli`, all under `io.github.huber-and.docs`.
+`wiki-client` stays in atlassian-tools and is consumed as an external dependency, so it is no
+longer released in lockstep with the rest.

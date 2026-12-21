@@ -1,13 +1,12 @@
 # Advanced-setup CodeQL, replacing the GitHub-managed Default Setup.
 #
 # Default Setup uses build-mode: none for Java, which analyzes only the source
-# files already on disk — it never runs a build. wiki-client's REST v2 client
-# (PageApi, SpaceApi, ContentPropertiesApi, the models) is entirely generated
-# by openapi-generator during `generate-sources` and is not checked into git,
-# so under build-mode: none that code does not exist yet and CodeQL never sees
-# it — the module that actually speaks HTTP to Confluence goes unanalyzed.
-# build-mode: manual runs a real (partial) build first, so the generated
-# sources exist before CodeQL extracts them.
+# files already on disk — it never runs a build. This workflow was introduced in
+# atlassian-tools for wiki-client, whose REST v2 client is generated during
+# `generate-sources` and therefore invisible under build-mode: none. wiki-client
+# stayed in atlassian-tools and is an ordinary dependency here, but
+# build-mode: manual is kept: the analysis is based on a real compile of exactly
+# the modules this repository ships, including their tests.
 #
 # This also fixes a Scorecard SAST-check gap: the check looks for
 # `github/codeql-action` in a committed workflow file, or for CodeQL/SonarCloud
@@ -69,7 +68,7 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
 
-      # Only the three Java modules: architecture-docs is a documentation
+      # Only the Java modules: architecture-docs is a documentation
       # module built with Antora/Node, irrelevant to CodeQL and only slower
       # to include. test-compile (not compile) is required: build-mode: manual
       # only sees what actually gets compiled during this step, and test
@@ -77,7 +76,7 @@ jobs:
       # needed for analysis, only compiling them.
       - name: Build the Java modules, including tests
         run: >
-          ./mvnw -B -pl wiki-client,wiki-publisher,maven-plugin -am test-compile
+          ./mvnw -B -pl docs-publisher-core,input-antora,output-confluence,docs-maven-plugin,docs-cli -am test-compile
           -Dgpg.skip=true
           -Dmaven.javadoc.skip=true
           -Dmaven.source.skip=true

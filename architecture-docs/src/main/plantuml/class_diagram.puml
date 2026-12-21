@@ -1,0 +1,202 @@
+@startuml class_diagram
+!theme plain
+title Docs Publisher - Class Diagram
+set separator none
+
+skinparam classBackgroundColor #E8F4F8
+skinparam classBorderColor #0066CC
+skinparam arrowColor #333333
+
+package "io.github.huber_and.docs (docs-publisher-core)" {
+
+class Publisher {
+  {static} -LEGACY_PARSER_CLASSES: Map<String, String>
+  -config: Configuration
+  -parser: Parser
+  -target: Target
+  +Publisher(config: Configuration)
+  +publish(): void
+  #getParser(): Parser
+  #getTarget(): Target
+  #publish(mapper, pages): boolean
+  {static} -createParser(config: Configuration): Parser
+  {static} -createTarget(config: Configuration): Target
+  {static} ~findService(type, naming, name): T
+  {static} -loadClass(className: String): Class<?>
+  -dump(page: Page, depth: int): void
+}
+
+class Configuration {
+  -url: String
+  -username: String
+  -password: String
+  -debug: boolean
+  -input: String = "antora"
+  -output: String = "confluence"
+  -parserClass: String
+  -options: Map<String, String>
+  -mappers: Set<Mapper>
+}
+
+class "Configuration.Mapper" as Mapper {
+  -space: String
+  -root: String
+  -path: String
+  -deleteOrphans: boolean = true
+  +getSpaceKey(): String <<deprecated>>
+  +setSpaceKey(String): void <<deprecated>>
+}
+
+interface Parser {
+  +name(): String
+  +init(config: Configuration): void
+  +resolvePages(root: Path): List<Page>
+  +loadContent(page: Page): Element
+}
+note right of Parser
+  Selected by name via ServiceLoader
+  (META-INF/services), or by
+  Configuration.parserClass, which is
+  loaded without initialization and
+  type-checked before instantiation.
+end note
+
+interface Target {
+  +name(): String
+  +init(config, parser, resolver): void
+  +publish(mapper: Mapper, pages: List<Page>): void
+}
+note right of Target
+  Selected by name via ServiceLoader
+  (META-INF/services). init() is called
+  once after phase 1 with the link index.
+end note
+
+interface Transformer {
+  +transform(page: Page, content: Element): Result
+}
+
+class LinkResolver {
+  {static} +empty(): LinkResolver
+  {static} +of(sources: Collection<MapperPages>): LinkResolver
+  +resolve(currentPage: Path, href: String): Optional<LinkTarget>
+  +isWithinAnyRoot(candidate: Path): boolean
+}
+
+class "LinkResolver.MapperPages" as MapperPages <<record>> {
+  +space: String
+  +path: Path
+  +rootTitle: String
+  +pages: List<Page>
+}
+
+class "LinkResolver.LinkTarget" as LinkTarget <<record>> {
+  +kind: Kind
+  +title: String
+  +space: String
+  +foreign: boolean
+  +anchor: String
+  +file: Path
+}
+
+enum "LinkResolver.Kind" as Kind {
+  PAGE
+  ANCHOR
+  ATTACHMENT
+  EXTERNAL
+  UNRESOLVED
+}
+
+class "Transformer.Result" as Result {
+  -content: String
+  -attachments: List<Attachment>
+  +add(attachment: Attachment): void
+}
+
+class Page {
+  -title: String
+  -source: Path
+  -parent: Page
+  -children: List<Page>
+  +Page(title, source, parent)
+}
+
+class Attachment {
+  -fileName: String
+  -source: Path
+}
+}
+
+package "io.github.huber_and.docs.antora (input-antora)" {
+class AntoraParser {
+  +name(): String = "antora"
+  +init(config: Configuration): void
+  +resolvePages(root: Path): List<Page>
+  +loadContent(page: Page): Element
+}
+}
+
+package "io.github.huber_and.docs.confluence (output-confluence)" {
+class ConfluenceTarget {
+  +name(): String = "confluence"
+  +init(config, parser, resolver): void
+  +publish(mapper, pages): void
+}
+
+class ConfluenceClient {
+  -config: Configuration
+  -parser: Parser
+  -transformer: Transformer
+  +ConfluenceClient(config, parser, transformer)
+  +updatePages(mapper: Mapper, pages: List<Page>): void
+  -syncPageStructure(root, touched, delete): void
+  {static} ~findOrphans(descendants, touched): List<DescendantsResponse>
+}
+
+class ConfluenceTransformer {
+  -resolver: LinkResolver
+  -jira: JiraOptions
+  +ConfluenceTransformer(resolver, jira)
+  +transform(page: Page, content: Element): Result
+}
+
+class JiraOptions <<record>> {
+  +url: String
+  +rendering: Rendering
+  +detectLinks: boolean
+  {static} +fromOptions(options: Map<String, String>): JiraOptions
+}
+note bottom of JiraOptions
+  options jira.url,
+  jira.rendering (macro|link|none),
+  jira.detectLinks
+end note
+}
+
+Publisher --> Configuration: uses
+Publisher ..> Parser: resolves
+Publisher ..> Target: resolves
+Publisher --> LinkResolver: builds from all mappers
+Configuration --> Mapper: contains
+
+Parser <|.. AntoraParser: implements
+AntoraParser --> Page: creates
+
+Target <|.. ConfluenceTarget: implements
+ConfluenceTarget --> ConfluenceClient: creates
+ConfluenceTarget --> ConfluenceTransformer: creates
+ConfluenceTarget --> JiraOptions: reads options
+ConfluenceClient --> Parser: loads content
+ConfluenceClient --> Transformer: uses
+Transformer <|.. ConfluenceTransformer: implements
+ConfluenceTransformer --> LinkResolver: resolves hrefs
+Transformer --> Result: returns
+
+LinkResolver --> MapperPages: indexes
+LinkResolver --> LinkTarget: returns
+LinkTarget --> Kind: has
+
+Result --> Attachment: contains
+Page --> Page: parent-children
+
+@enduml

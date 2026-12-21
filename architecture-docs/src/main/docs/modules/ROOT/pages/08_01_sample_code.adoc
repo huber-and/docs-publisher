@@ -3,7 +3,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 [[section-sample-code]]
 = 8.1 Sample: A Custom Parser
 
-The examples below are the two ways to drive the system, and a minimal extension.
+The examples below are the three ways to drive the system, and a minimal extension.
 
 == Publishing from a Maven build
 
@@ -13,15 +13,20 @@ The normal case. Add the plugin, point a mapper at the generated site, keep cred
 [source,xml]
 ----
 <plugin>
-    <groupId>io.github.huber-and.atlassian</groupId>
-    <artifactId>atlassian-maven-plugin</artifactId>
-    <version>0.3.1</version>
+    <groupId>io.github.huber-and.docs</groupId>
+    <artifactId>docs-maven-plugin</artifactId>
+    <version>0.4.0</version>
     <configuration>
         <url>https://your-domain.atlassian.net/wiki</url>
         <serverId>your-domain.atlassian.net</serverId>
+        <input>antora</input>            <!-- default -->
+        <output>confluence</output>      <!-- default -->
+        <options>
+            <jira.url>https://your-domain.atlassian.net</jira.url>
+        </options>
         <mappers>
             <mapper>
-                <spaceKey>DOCS</spaceKey>
+                <space>DOCS</space>
                 <root>Architecture</root>
                 <path>${project.basedir}/target/docs/docs/main</path>
                 <deleteOrphans>false</deleteOrphans>
@@ -31,24 +36,69 @@ The normal case. Add the plugin, point a mapper at the generated site, keep cred
 </plugin>
 ----
 
+Then run `mvn docs:publish` after the site has been generated.
+
 TIP: Start with `deleteOrphans=false`. The first run then reports what it *would* remove, which is
 the cheapest way to find out whether the root page is scoped the way you think it is.
 
+NOTE: Coming from atlassian-tools? The plugin was `io.github.huber-and.atlassian:atlassian-maven-plugin`
+with the goal `atlassian:publish`. Change the coordinates and the goal, rename `<spaceKey>` to
+`<space>` (the old name still works, deprecated), and replace `atlassian.*` properties with
+`docs.*`. See xref:09_09_separate_docs_publisher.adoc[ADR-9].
+
+== Publishing from the command line
+
+Without Maven, with the shaded jar from the GitHub release or its launcher script. The token comes
+from the environment, never from an argument:
+
+[source,bash]
+----
+export CONFLUENCE_USERNAME=user@example.com
+export CONFLUENCE_API_TOKEN=...
+
+docs-publisher --url https://your-domain.atlassian.net/wiki \
+    --space DOCS --root Architecture --path target/docs/docs/main \
+    --output confluence --option jira.url=https://your-domain.atlassian.net
+----
+
+Several mappers go into a YAML file, passed with `--config docs-publisher.yaml`:
+
+[source,yaml]
+----
+url: https://your-domain.atlassian.net/wiki
+input: antora
+output: confluence
+options:
+  jira.url: https://your-domain.atlassian.net
+  jira.rendering: link
+mappers:
+  - space: DOCS
+    root: Architecture
+    path: target/docs/docs/main
+  - space: OPS
+    root: Runbooks
+    path: ops/target/docs/ops/main
+    deleteOrphans: false
+----
+
 == Publishing from plain Java
 
-`wiki-publisher` has no Maven dependency, so it works from any JVM application:
+`docs-publisher-core` has no Maven dependency, so it works from any JVM application. Put
+`input-antora` and `output-confluence` on the classpath as well; they are found by name:
 
 [source,java]
 ----
 final var mapper = new Configuration.Mapper();
-mapper.setSpaceKey("DOCS");
+mapper.setSpace("DOCS");
 mapper.setRoot("Architecture");
 mapper.setPath("target/docs/docs/main");
 
 final var config = new Configuration();
 config.setUrl("https://your-domain.atlassian.net/wiki");
 config.setUsername("user@example.com");
-config.setPassword(System.getenv("CONFLUENCE_TOKEN"));
+config.setPassword(System.getenv("CONFLUENCE_API_TOKEN"));
+config.setInput("antora");          // default
+config.setOutput("confluence");     // default
 config.setMappers(Set.of(mapper));
 
 new Publisher(config).publish();
@@ -60,13 +110,19 @@ keeps it out of its own log output, but it cannot keep it out of your repository
 == A minimal custom parser
 
 To publish something that is not an Antora site, implement `Parser`. Two methods carry the work:
-`resolvePages` builds the page tree, `loadContent` returns the body of one page.
+`resolvePages` builds the page tree, `loadContent` returns the body of one page; `name()` is the
+input name it is selected by.
 
 [source,java]
 ----
 public class SingleFileParser implements Parser {
 
     private Configuration config;
+
+    @Override
+    public String name() {
+        return "single-file";
+    }
 
     @Override
     public void init(final Configuration config) {
@@ -98,17 +154,24 @@ public class SingleFileParser implements Parser {
 
 Requirements on the class, enforced at runtime:
 
-* it must implement `io.github.huber_and.atlassian.wiki.parser.Parser`,
+* it must implement `io.github.huber_and.docs.parser.Parser`,
 * it must have a public no-argument constructor,
 * it must be visible on the plugin's classpath — add it as a `<dependency>` of the plugin
-  declaration, not of the project.
+  declaration, not of the project — or lie in the CLI's `--plugin-dir`.
 
-Then name it:
+Register it in `META-INF/services/io.github.huber_and.docs.parser.Parser`:
+
+[source,text]
+----
+com.example.docs.SingleFileParser
+----
+
+Then select it by name:
 
 [source,xml]
 ----
 <configuration>
-    <parserClass>com.example.docs.SingleFileParser</parserClass>
+    <input>single-file</input>
 </configuration>
 ----
 
@@ -116,8 +179,15 @@ Or on the command line, for a one-off run:
 
 [source,bash]
 ----
-mvn atlassian:publish -Dpage.parser=com.example.docs.SingleFileParser
+mvn docs:publish -Ddocs.input=single-file
 ----
 
-IMPORTANT: `parserClass` requires version 0.3.0 or later. In 0.2.2 the parser is fixed to
-`AntoraParser`.
+Without a service registration, naming the class still works and takes precedence over `input`:
+`<parserClass>com.example.docs.SingleFileParser</parserClass>` or
+`-Ddocs.parserClass=com.example.docs.SingleFileParser`.
+
+A custom output works the same way: implement `io.github.huber_and.docs.target.Target`, register
+it in `META-INF/services/io.github.huber_and.docs.target.Target`, and select it with `output`.
+
+IMPORTANT: Selection by name (`input`, `output`) requires 0.4.0 or later. `parserClass` exists
+since 0.3.0; in 0.2.2 the parser is fixed to `AntoraParser`.

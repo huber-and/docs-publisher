@@ -1,28 +1,33 @@
 ifndef::imagesdir[:imagesdir: ../images]
 
-:keywords: software-architecture, documentation, arc42, confluence, antora, docs-as-code
+:keywords: software-architecture, documentation, arc42, confluence, xwiki, antora, docs-as-code
 
 :numbered!:
 **Architecture Documentation**
 
 [role="lead"]
-This is the architecture documentation of *Atlassian Tools* — a suite of Java libraries and a
-Maven plugin that publish Antora-generated documentation to Atlassian Confluence.
+This is the architecture documentation of *Docs Publisher* — Java libraries, a Maven plugin and a
+command-line tool that publish AsciiDoc documentation, built with Antora, to a wiki. Confluence
+Cloud is the output today; XWiki is planned as the second one.
 
 It serves two purposes at once. It documents the system, and it *is* the sample: this very
 documentation is written in AsciiDoc, built into an Antora site, and published to Confluence by
 the tool it describes. What you are reading in Confluence was put there by
-`atlassian-maven-plugin` — so every page, link, image and admonition on these pages is also a
+`docs-maven-plugin` — so every page, link, image and admonition on these pages is also a
 live test of the publishing pipeline.
 
 TIP: Reading this in Confluence? Then the tool works. Reading it on the generated Antora site?
-That is the source the publisher consumes.
+That is the source the publisher consumes. Same source, every target: once the XWiki output
+exists, this documentation will be published there as well.
+
+NOTE: Docs Publisher grew out of https://github.com/huber-and/atlassian-tools[atlassian-tools] and
+was moved into its own repository in 0.4.0 — see xref:09_09_separate_docs_publisher.adoc[ADR-9].
 
 [cols="1,3"]
 |===
-| Repository | https://github.com/huber-and/atlassian-tools
+| Repository | https://github.com/huber-and/docs-publisher
 | License | Apache License 2.0
-| Artifacts | `io.github.huber-and.atlassian` on Maven Central
+| Artifacts | `io.github.huber-and.docs` on Maven Central
 |===
 
 == Copyright and Licences

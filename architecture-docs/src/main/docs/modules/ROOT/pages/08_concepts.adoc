@@ -9,15 +9,19 @@ Writing a page on every build would produce a new version every time, notify eve
 bury the real changes in the page history. The system therefore decides per page whether anything
 needs to be written at all.
 
-The transformed body is hashed and the hash is stored as the Confluence page property
-`page-content-hash`. Before the next update, the stored value is compared with the freshly
+Each output implements this in its wiki's own terms. In the Confluence output, the transformed
+body is hashed and the hash is stored as the page property `page-content-hash`. Before the next update, the stored value is compared with the freshly
 computed one; on a match, no write happens. Attachments use the same idea with the hash carried
 in their upload comment, prefixed `sha256:` so it stays distinguishable from a comment a user set
 by hand.
 
-Comparing hashes of *our own transformation output* — rather than diffing against what Confluence
+Comparing hashes of *our own transformation output* — rather than diffing against what the wiki
 returns — is what makes this reliable: Confluence normalises the stored body, so a byte comparison
 against the remote body would never match.
+
+NOTE: The key `page-content-hash` and the prefix `sha256:` kept their names when the publisher left
+atlassian-tools (xref:09_09_separate_docs_publisher.adoc[ADR-9]). Renaming them would make the
+first run after the migration rewrite every page of an existing space.
 
 == Path Safety
 
@@ -54,7 +58,9 @@ Confidentiality is quality goal 4 in xref:01_introduction_and_goals.adoc[], and 
 in four places at once:
 
 * `username` and `password` are plugin parameters *without* a CLI property, so they cannot be
-  passed — and thus logged — as `-D` arguments.
+  passed — and thus logged — as `-D` arguments. The standalone CLI has no `--password` flag at
+  all; it reads the token from `CONFLUENCE_API_TOKEN`, a credentials file or a prompt, see
+  xref:09_08_standalone_cli.adoc[ADR-8].
 * The preferred path is a `<server>` entry in `settings.xml`, decrypted through Maven's
   `SettingsDecrypter`, so an encrypted password stays encrypted at rest.
 * `Configuration.password` carries `@ToString.Exclude` *and* `@EqualsAndHashCode.Exclude`;
@@ -74,11 +80,12 @@ pages feel native rather than pasted:
 
 [options="header",cols="1,2,2"]
 |===
-| Kind | Source example | Result in Confluence
+| Kind | Source example | Result in the Confluence output
 
 | `PAGE`
 | `xref:05_building_block_view.adoc[]`
-| `ac:link` to the page, by title and space key. Across spaces when the target is `foreign`.
+| A link to the page, by title and space — in Confluence an `ac:link`. Across spaces when the
+  target is `foreign`.
 
 | `ANCHOR`
 | `<<section-concepts>>`
@@ -102,7 +109,7 @@ the build answers by itself.
 
 == XHTML Correctness
 
-Confluence Storage Format is XML, not HTML. A lenient HTML parser would happily accept unclosed
+Confluence Storage Format, the format of the Confluence output, is XML, not HTML. A lenient HTML parser would happily accept unclosed
 tags and produce a body Confluence rejects. Documents are therefore parsed with jsoup's *XML
 parser* and serialised with settings that keep the result valid:
 
@@ -119,25 +126,44 @@ intact.
 == Error Handling and Logging
 
 The unit of failure is the mapper, not the build. Errors are logged where they happen, collected,
-and reported once at the end with the list of affected space keys. Anything recoverable — an
+and reported once at the end with the list of affected spaces. Anything recoverable — an
 unsafe path, an unresolvable link, an unknown admonition type — is a warning that does not stop the
 run.
 
 Log levels carry meaning:
 
-`info`:: what happened to the space — pages transformed, link counts, orphans, the active parser.
+`info`:: what happened to the space — pages transformed, link counts, orphans, the active input
+  and output.
 `debug`:: detail for diagnosis, including configuration dumps.
 `warn`:: something was skipped, the run continues.
 `error`:: a unit of work failed.
 
 == Extensibility
 
-`Parser` is the intended extension point: implement it, add it to the plugin's classpath, and name
-it in `parserClass` to publish something other than an Antora site. The contract is a public
-no-argument constructor plus `init(Configuration)`.
+There are two extension points, one per side of the pipeline:
 
-Resolution is hardened against the obvious failure mode — a typo in the class name loads no code:
-the class is resolved without running its static initializers and only instantiated after it has
-been verified to implement `Parser`.
+`Parser` (input):: reads a source format into a page tree. Built in: `antora`.
+`Target` (output):: writes a page tree into a wiki. Built in: `confluence`; `xwiki` is planned.
+
+Both follow the same mechanism. An implementation has a public no-argument constructor, returns
+its name from `name()`, and is registered in
+`META-INF/services/io.github.huber_and.docs.parser.Parser` or
+`META-INF/services/io.github.huber_and.docs.target.Target`. Put its jar on the plugin's classpath
+(a `<dependency>` of the plugin declaration) or into the CLI's `--plugin-dir`, and select it with
+`input` or `output`. `Publisher` looks it up through `java.util.ServiceLoader`, the thread context
+class loader first and the library's own second, and fails with the list of available names if
+nothing matches.
+
+Settings that only one input or output understands do not get a field in `Configuration`. They
+travel in the `options` map — `<options>` in the plugin, `--option key=value` or `options:` in the
+CLI — and each implementation reads its own keys. The Confluence output reads `jira.url`,
+`jira.rendering` (`macro`, `link` or `none`) and `jira.detectLinks`; the plugin parameters
+`jiraUrl`, `jiraRendering` and `jiraDetectLinks` and their CLI counterparts are shortcuts for
+them.
+
+For parsers there is a second way: naming the class in `parserClass`, which takes precedence over
+`input`. Resolution is hardened against the obvious failure mode — a typo in the class name loads
+no code: the class is resolved without running its static initializers and only instantiated after
+it has been verified to implement `Parser`.
 
 See xref:08_01_sample_code.adoc[] for a minimal implementation.

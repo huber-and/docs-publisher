@@ -5,27 +5,37 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 == Level 1: Modules
 
-image::architecture.png["Architecture overview of the Wiki Publisher",align="center"]
+image::architecture.png["Architecture overview of Docs Publisher",align="center"]
 
 [options="header",cols="1,1,3"]
 |===
 | Module | Artifact | Responsibility
 
-| Client
-| `wiki-client`
-| Typed access to the Confluence Cloud REST API. Generated from Atlassian's OpenAPI v2
-  specification, plus one hand-maintained v1 API for attachment upload. Contains no
-  documentation logic.
+| Core
+| `docs-publisher-core`
+| The domain core: data types, the `Publisher` workflow, link resolution across all mappers, path
+  safety, and the two SPIs `Parser` (input) and `Target` (output). Knows no source format, no wiki
+  and no Maven. Usable standalone as a library.
 
-| Publisher
-| `wiki-publisher`
-| The domain core: parses the local site into a page tree, resolves links, transforms content into
-  Confluence Storage Format, and drives the Confluence calls. Usable standalone as a library.
+| Antora input
+| `input-antora`
+| Input `antora`: reads an Antora-generated site into a page tree and loads the content of each
+  page. Registered as a `Parser` service.
+
+| Confluence output
+| `output-confluence`
+| Output `confluence`: transforms content into Confluence Storage Format and drives the Confluence
+  calls, including change detection and orphan handling. Registered as a `Target` service.
 
 | Maven plugin
-| `atlassian-maven-plugin`
-| Adapter to the build. Maps plugin parameters onto a `Configuration`, resolves credentials from
-  `settings.xml`, and runs the publisher. Contains no publishing logic.
+| `docs-maven-plugin`
+| Adapter to the build, goal `docs:publish`. Maps plugin parameters onto a `Configuration`,
+  resolves credentials from `settings.xml`, and runs the publisher. Contains no publishing logic.
+
+| CLI
+| `docs-cli`
+| Adapter to the command line, command `docs-publisher`. Maps arguments and a YAML file onto a
+  `Configuration`, resolves credentials, and runs the publisher. Contains no publishing logic.
 
 | Sample
 | `architecture-docs`
@@ -33,23 +43,49 @@ image::architecture.png["Architecture overview of the Wiki Publisher",align="cen
   test of the whole chain.
 |===
 
-The dependency direction is strictly one way: plugin → publisher → client. Nothing in the
-publisher references a Maven type, which is what keeps the library usable outside a build.
+External, from https://github.com/huber-and/atlassian-tools[atlassian-tools]:
 
-== Level 2: Inside `wiki-publisher`
+[options="header",cols="1,1,3"]
+|===
+| Module | Artifact | Responsibility
 
-image::class_diagram.png["Class diagram of the Wiki Publisher",align="center"]
+| Confluence client
+| `io.github.huber-and.atlassian:wiki-client`
+| Typed access to the Confluence Cloud REST API. Generated from Atlassian's OpenAPI v2
+  specification, plus one hand-maintained v1 API for attachment upload. Used by
+  `output-confluence` only.
+|===
+
+The dependency direction is strictly one way: adapters → inputs and outputs → core, and
+`output-confluence` → `wiki-client`. Nothing in the core references a Maven type or a wiki type,
+which is what keeps the library usable outside a build and open to other wikis. The adapters
+depend on `input-antora` and `output-confluence`, so the common case needs no extra dependency; a
+further input or output is added to the plugin's or the CLI's classpath and found by name.
+
+NOTE: Planned: `output-xwiki` — output `xwiki`, publishing to XWiki over its REST API. See
+xref:09_09_separate_docs_publisher.adoc[ADR-9].
+
+== Level 2: Inside `docs-publisher-core`
+
+image::class_diagram.png["Class diagram of Docs Publisher",align="center"]
 
 === Publisher
 
-The entry point and the only component that knows the overall workflow. It resolves the parser
-implementation, runs the two publishing phases (see xref:06_runtime_view.adoc[]), builds the link
-index across all mappers, and collects per-mapper failures.
+The entry point and the only component that knows the overall workflow. It resolves input and
+output, runs the two publishing phases (see xref:06_runtime_view.adoc[]), builds the link index
+across all mappers, and collects per-mapper failures.
 
-Parser resolution deserves a note, because it is a place where flexibility and safety collide:
-the class named by `Configuration.parserClass` is loaded *without running its static
-initializers* and is only instantiated after it has been verified to implement `Parser`. A wrong
-class name therefore fails the build instead of executing unrelated code.
+Input and output are resolved *by name* in the constructor, so a misconfiguration fails before any
+content is read. Both go through `java.util.ServiceLoader`, searching the thread context class
+loader first — the Maven plugin realm or the CLI's plugin directory — and the library's own class
+loader second. An unknown name fails with the list of what is available:
+`No target named 'xwiki' found; available: [confluence]`.
+
+The parser can alternatively be named by class (`Configuration.parserClass`), which takes
+precedence over `input`. This is a place where flexibility and safety collide: the class is loaded
+*without running its static initializers* and is only instantiated after it has been verified to
+implement `Parser`. A wrong class name therefore fails the build instead of executing unrelated
+code.
 
 [source,java]
 ----
@@ -61,51 +97,81 @@ final var parser = type.asSubclass(Parser.class).getDeclaredConstructor().newIns
 parser.init(config);
 ----
 
-=== Parser and AntoraParser
+The pre-0.4.0 class name `io.github.huber_and.atlassian.wiki.parser.AntoraParser` is mapped to the
+input `antora` with a warning, so configurations from atlassian-tools keep working.
+
+=== Parser
 
 `Parser` is the seam towards the source format. Implementations need a public no-argument
-constructor and receive their configuration through `init(Configuration)`.
+constructor, return their input name from `name()` (defaulting to the class name), and receive
+their configuration through `init(Configuration)`. `resolvePages` builds the page tree,
+`loadContent` returns the body of one page.
 
-`AntoraParser` is the built-in implementation. `resolvePages` reads the navigation panel of
-`index.html` and turns the `data-depth` attributes into a `Page` tree; `loadContent` extracts the
-`article.doc` element of a single page. Every href from the HTML passes through `SafePaths`
-before it becomes a file path — see xref:08_concepts.adoc[].
+=== Target
+
+`Target` is the seam towards the wiki. `name()` is the output name, `init(Configuration, Parser,
+LinkResolver)` is called once after phase 1 with the finished link index, and `publish(Mapper,
+List<Page>)` writes one mapper's page tree. Everything wiki-specific — storage format, change
+detection, orphan handling — lives behind it.
 
 === LinkResolver
 
-Holds one index over the page trees of *all* mappers, keyed by title and space key. `resolve`
-classifies an href into one of five kinds:
+Holds one index over the page trees of *all* mappers, keyed by title and space. `resolve`
+classifies an href into a `LinkTarget` of one of five kinds:
 
-`PAGE`:: A published Confluence page, possibly in another space (`foreign`).
+`PAGE`:: A published wiki page, possibly in another space (`foreign`).
 `ANCHOR`:: A position within the current page.
 `ATTACHMENT`:: A local file that has to be published as an attachment.
 `EXTERNAL`:: Points outside the documentation and is left untouched.
 `UNRESOLVED`:: Points into the documentation but cannot be mapped — reported, and the link text
   is kept without a link.
 
-=== Transformer and ConfluenceTransformer
+=== Page, Attachment, Configuration
+
+Plain data types. `Page` forms the tree via parent/children. `Configuration` carries the
+connection settings, the names of `input` and `output`, the optional `parserClass`, a generic
+`options` map for input- and output-specific settings, and the mappers — with `username` and
+`password` excluded from `toString()` so that a configuration dump cannot leak them. A
+`Configuration.Mapper` binds a local `path` to a `space`, optionally below a `root` page, with
+`deleteOrphans`; `spaceKey` is still accepted as a deprecated alias of `space`.
+
+== Level 2: Inside `input-antora`
+
+=== AntoraParser
+
+The built-in input, name `antora`. `resolvePages` reads the navigation panel of `index.html` and
+turns the `data-depth` attributes into a `Page` tree; `loadContent` extracts the `article.doc`
+element of a single page. Every href from the HTML passes through `SafePaths` before it becomes a
+file path — see xref:08_concepts.adoc[].
+
+== Level 2: Inside `output-confluence`
+
+=== ConfluenceTarget
+
+The output `confluence`. `init` creates the `ConfluenceTransformer` with the link index and the
+Jira options, and the `ConfluenceClient`; `publish` hands each mapper to the client.
+
+=== ConfluenceTransformer
 
 Converts an HTML fragment into Confluence Storage Format: rewrites links using the
 `LinkResolver`, converts admonition blocks into Confluence macros, maps images onto
 `ri:attachment` references, normalises code blocks, and collects the attachments a page needs.
+Jira issue keys are rendered according to `JiraOptions`, read from the options `jira.url`,
+`jira.rendering` (`macro`, `link` or `none`) and `jira.detectLinks`.
 
 === ConfluenceClient
 
-The only component that talks to Confluence. Beyond create/update it owns the two mechanisms that
-protect the target space:
+The only component that talks to Confluence, through `wiki-client`. Beyond create/update it owns
+the two mechanisms that protect the target space:
 
 * *Change detection* through the page property `page-content-hash`, written after every
   successful update and read before the next one.
 * *Orphan handling* in `syncPageStructure`: everything below the root page that the current run
   did not touch is an orphan, reported always and trashed only when `deleteOrphans` is set.
 
-=== Page, Attachment, Configuration
+== Level 2: Inside `wiki-client` (atlassian-tools)
 
-Plain data types. `Page` forms the tree via parent/children. `Configuration` carries the
-connection settings, the parser class name and the mappers — with `username` and `password`
-excluded from `toString()` so that a configuration dump cannot leak them.
-
-== Level 2: Inside `wiki-client`
+Maintained in atlassian-tools and listed here because the Confluence output depends on its quirks.
 
 [options="header",cols="1,3"]
 |===
@@ -124,7 +190,3 @@ excluded from `toString()` so that a configuration dump cannot leak them.
   schema title `Integer` has to be renamed, otherwise the generator emits a model class that
   clashes with `java.lang.Integer`.
 |===
-
-WARNING: The patch to the OpenAPI specification must be re-applied whenever the spec is refreshed
-from Atlassian. It is documented in the `wiki-client` README — without it, the generated sources
-do not compile.

@@ -1,0 +1,75 @@
+@startuml architecture
+!theme plain
+title Docs Publisher - Architecture Overview
+
+skinparam packageBackgroundColor #FAFAFA
+skinparam componentBackgroundColor #E8F4F8
+skinparam interfaceBackgroundColor #F0E8F8
+
+package "Adapters" {
+  component [docs-maven-plugin\n(docs:publish)] as mojo
+  component [docs-cli\n(docs-publisher)] as cli
+}
+
+package "docs-publisher-core" {
+  component [Publisher] as pub
+  component [Configuration] as config
+  component [LinkResolver] as link_resolver
+  component [Page] as page
+  component [Attachment] as attachment
+  interface [Parser] as parser_iface
+  interface [Target] as target_iface
+  interface [Transformer] as transformer_iface
+}
+
+package "input-antora" {
+  component [AntoraParser\n(input "antora")] as antora_parser
+}
+
+package "output-confluence" {
+  component [ConfluenceTarget\n(output "confluence")] as confluence_target
+  component [ConfluenceClient] as client
+  component [ConfluenceTransformer] as confluence_transformer
+  component [JiraOptions] as jira
+}
+
+package "output-xwiki (planned)" #F5F5F5 {
+  component [XWikiTarget\n(output "xwiki")] as xwiki_target #FFFFFF
+}
+
+package "wiki-client (atlassian-tools)" {
+  component [PageApi] as page_api
+  component [SpaceApi] as space_api
+  component [ContentAttachmentsApi] as attachments_api
+  component [ContentPropertiesApi] as properties_api
+}
+
+mojo --> pub: runs
+cli --> pub: runs
+
+pub --> config: uses
+pub ..> parser_iface: resolves by name (ServiceLoader)\nor by Configuration.parserClass
+pub ..> target_iface: resolves by name\n(ServiceLoader)
+pub --> link_resolver: builds page index
+
+parser_iface <|-- antora_parser: implements
+antora_parser --> page: creates
+
+target_iface <|-- confluence_target: implements
+target_iface <|.. xwiki_target: implements
+confluence_target --> client: creates
+confluence_target --> jira: reads options
+client --> parser_iface: loads content
+client --> transformer_iface: uses
+transformer_iface <|-- confluence_transformer: implements
+confluence_transformer --> link_resolver: resolves internal links
+confluence_transformer --> attachment: extracts
+
+client --> page_api: calls
+client --> space_api: calls
+client --> attachments_api: calls
+client --> properties_api: calls
+
+page --> attachment: contains
+
+@enduml

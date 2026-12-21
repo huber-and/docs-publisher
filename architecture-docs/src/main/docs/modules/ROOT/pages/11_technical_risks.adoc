@@ -15,7 +15,8 @@ ifndef::imagesdir[:imagesdir: ../images]
   break.
 | The operation is not marked deprecated, and the gap is tracked upstream as
   https://jira.atlassian.com/browse/CONFCLOUD-77196[CONFCLOUD-77196]. The dependency is isolated
-  in one API class, so a replacement is a local change. Watch the issue.
+  in one API class of `wiki-client` and affects the Confluence output only, so a replacement is a
+  local change. Watch the issue.
 | high
 
 | R2
@@ -23,19 +24,20 @@ ifndef::imagesdir[:imagesdir: ../images]
   `data-panel="menu"` and `data-depth`, and page content via `article.doc`. These are properties of
   Antora's default UI, not a documented contract.
 | Pinned Antora and UI bundle versions in the sample. An upgrade shows up immediately as an empty
-  or wrong page tree. `parserClass` allows a replacement parser without touching the core.
+  or wrong page tree. A replacement input, selected by `input` or `parserClass`, needs no change
+  to the core.
 | high
 
 | R3
 | *Page titles must be unique per space.* Confluence identifies pages by title within a space, and
-  the link index is keyed the same way. Two documentation pages with the same title collide.
+  the link index is keyed the same way — for every output, not only Confluence. Two documentation pages with the same title collide.
 | Duplicates surface as pages overwriting each other. Not currently detected or reported —
   see debt D3.
 | medium
 
 | R4
 | *API rate limits on large spaces.* A first publish of a big site issues many requests in a short
-  window. Confluence Cloud throttles.
+  window. Confluence Cloud throttles; XWiki instances may as well.
 | The content hash keeps subsequent runs small, and requests are retried once. A first run against
   a very large site remains untested at scale.
 | medium
@@ -52,6 +54,23 @@ ifndef::imagesdir[:imagesdir: ../images]
 | The hash is computed over *our own* transformation output, before sending, so remote
   normalisation cannot influence it by design.
 | low
+
+| R7
+| *The Confluence client lives in another repository.* `output-confluence` depends on
+  `wiki-client` from atlassian-tools, which is released on its own schedule. A fix in the client
+  needs a release there before it can be used here.
+| Both repositories have the same maintainer, and the dependency is a plain version property
+  (`wiki-client.version`) on Maven Central. The client changes rarely.
+| low
+
+| R8
+| *Users stay on the old coordinates.* Builds that keep `atlassian-maven-plugin` or
+  `wiki-publisher` do not receive fixes any more.
+| The last atlassian-tools release of those artifacts relocates to the new coordinates with a
+  migration note, and old configuration keeps working: `spaceKey` and the old `AntoraParser`
+  class name are still accepted. Content hash keys are unchanged, so the switch costs no page
+  versions.
+| low
 |===
 
 == Technical Debt
@@ -62,7 +81,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | D1
 | *No automated end-to-end assertion.* `confluence.yml` publishes this documentation to a real
-  space on every relevant push, so the API interaction is exercised continuously — but nothing
+  Confluence space on every relevant push, so the API interaction is exercised continuously — but nothing
   asserts the *result*. The build fails only when the publisher throws, not when it writes
   something wrong. The tests covering a live instance remain local integration tests
   (`*TestLocal`), excluded from the repository and from CI.
@@ -71,10 +90,12 @@ ifndef::imagesdir[:imagesdir: ../images]
   still have no covering unit test.
 
 | D2
-| *Maven is the only entry point.* `wiki-publisher` is Maven-free by design, but no CLI, Docker
-  image or Gradle plugin exists to prove or exploit it.
-| Documentation pipelines that do not use Maven cannot use the tool at all, which is the largest
-  restriction on who can adopt it.
+| *Only one output exists.* The `Target` SPI is in place, but Confluence is still its only
+  implementation; the XWiki output is planned, not built.
+| The SPI has not been proven against a second wiki, so it may still need to change when
+  `output-xwiki` arrives. Users who need an open-source or EU-hosted wiki cannot use the tool yet.
+  (The former D2, Maven as the only entry point, is resolved by the CLI, see
+  xref:09_08_standalone_cli.adoc[ADR-8].)
 
 | D3
 | *Duplicate page titles are not detected.* The link index silently keeps one entry per
@@ -85,8 +106,9 @@ ifndef::imagesdir[:imagesdir: ../images]
 | D4
 | *The OpenAPI specification is patched by hand.* Four `likes/count` response titles must be
   renamed after every refresh from Atlassian, or the generated sources do not compile.
-| Refreshing the spec is a manual ritual documented only in the `wiki-client` README. A patch file
-  or a generator configuration override would make it reproducible.
+| Refreshing the spec is a manual ritual documented only in the `wiki-client` README. Since 0.4.0
+  this debt lives in atlassian-tools, where `wiki-client` is maintained; it is listed here because
+  the Confluence output depends on it.
 
 | D5
 | *Fixed version numbers in the READMEs.* Installation snippets name a concrete version that has

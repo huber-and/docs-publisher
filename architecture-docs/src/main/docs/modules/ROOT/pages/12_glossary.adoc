@@ -16,54 +16,73 @@ ifndef::imagesdir[:imagesdir: ../images]
   into the twelve chapters used here.
 
 | Attachment
-| A file bound to a Confluence page — image or download. Referenced in the storage format as
-  `ri:attachment` and, in this system, uploaded via the v1 API.
+| A file bound to a wiki page — image or download. In Confluence referenced in the storage format
+  as `ri:attachment` and, in this system, uploaded via the v1 API.
 
 | Confluence Storage Format
 | The XHTML-based format Confluence stores page bodies in. Includes Confluence-specific elements
   such as `ac:structured-macro` and `ri:attachment`. Well-formed XML, not lenient HTML.
 
 | Content hash
-| SHA-256 over the transformed page body, stored as the page property `page-content-hash`. The
+| SHA-256 over the transformed page body, stored by the Confluence output as the page property
+  `page-content-hash`. The
   basis of change detection — see xref:08_concepts.adoc[].
 
 | Cross-space link
-| A link whose target lives in a different Confluence space than the page containing it. Marked
+| A link whose target lives in a different space than the page containing it. Marked
   `foreign` by the `LinkResolver` and only resolvable because publishing runs in two phases.
 
+| Input
+| The source side of the pipeline: a `Parser` implementation, selected by name via `input`.
+  Built in: `antora`.
+
 | Mapper
-| Configuration unit binding one local directory to one Confluence space, optionally under a root
+| Configuration unit binding one local directory to one wiki space, optionally under a root
   page. Several mappers may be configured per build.
 
 | Mojo
-| A Maven plugin goal. Here: `PagePublisherMojo`, providing the goal `atlassian:publish`.
+| A Maven plugin goal. Here: `PagePublisherMojo`, providing the goal `docs:publish`.
+
+| Option
+| A key/value setting in `Configuration.options` that only a particular input or output
+  understands, e.g. `jira.url` for the Confluence output. Keeps such settings out of the core.
 
 | Orphan
-| A page below the configured root page that exists in Confluence but no longer in the local
+| A page below the configured root page that exists in the wiki but no longer in the local
   source. Reported always, trashed only when `deleteOrphans` is enabled.
+
+| Output / Target
+| The wiki side of the pipeline: a `Target` implementation, selected by name via `output`.
+  Built in: `confluence`; planned: `xwiki`.
 
 | Page property
 | Key/value data Confluence stores alongside a page. Used here for the content hash.
 
 | Parser
-| The interface abstracting the source format. `AntoraParser` is the built-in implementation;
-  another can be named via `parserClass` (since 0.3.0).
+| The interface abstracting the source format. `AntoraParser` (input `antora`) is the built-in
+  implementation; another can be selected via `input` (since 0.4.0) or named via `parserClass`
+  (since 0.3.0).
 
 | Root page
-| An existing Confluence page under which a mapper's content is created. Also the scope boundary
+| An existing wiki page under which a mapper's content is created. Also the scope boundary
   for orphan detection — without it, no deletion happens.
 
-| Space key
-| The short identifier of a Confluence space, e.g. `DOCS`. Together with the page title it
-  identifies a page for linking.
+| Space
+| The area of a wiki a mapper publishes into, named by its identifier — in Confluence the space
+  key, e.g. `DOCS`. Together with the page title it identifies a page for linking. Configured as
+  `space`; `spaceKey` is the deprecated pre-0.4.0 name.
 
 | Touched page
 | A page the current run created, updated or deliberately skipped as unchanged. Everything below
   the root that was *not* touched is an orphan.
 
 | Transformer
-| Converts an HTML fragment into Confluence Storage Format, resolving links and collecting
-  attachments. `ConfluenceTransformer` is the implementation.
+| Converts an HTML fragment into the wiki's format, resolving links and collecting
+  attachments. `ConfluenceTransformer` is the implementation in the Confluence output.
+
+| XWiki
+| Open-source wiki with a REST API, also the wiki of the openDesk suite. The planned second
+  output.
 
 | XSRF header
 | `X-Atlassian-Token: nocheck`, required by Confluence for the `multipart/form-data` attachment

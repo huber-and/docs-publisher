@@ -44,4 +44,4 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         TAG: ${{ github.ref_name }}
-      run: gh release upload "$TAG" "cli/target/atlassian-cli-$TAG-shaded.jar"
+      run: gh release upload "$TAG" "docs-cli/target/docs-cli-$TAG-shaded.jar"

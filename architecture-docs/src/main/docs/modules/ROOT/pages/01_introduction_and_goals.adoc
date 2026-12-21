@@ -3,13 +3,15 @@ ifndef::imagesdir[:imagesdir: ../images]
 [[section-introduction-and-goals]]
 = 1. Introduction and Goals
 
-Atlassian Tools closes the gap between two worlds that most organisations run in parallel:
+Docs Publisher closes the gap between two worlds that most organisations run in parallel:
 documentation is *written* as code — AsciiDoc in Git, reviewed in pull requests, built by CI —
-but it is *read* in Confluence, because that is where the rest of the company looks.
+but it is *read* in a wiki, because that is where the rest of the company looks. Today that wiki is
+Confluence; XWiki, the open-source wiki of the openDesk suite, is planned as the second output.
 
-Maintaining both by hand means the Confluence copy is outdated the moment it is created. This
-system makes the Confluence space a build artifact: generated from the same source, republished
-on every build, and kept in sync down to deleted pages.
+Maintaining both by hand means the wiki copy is outdated the moment it is created. This system
+makes the wiki space a build artifact: generated from the same source, republished on every
+build, and kept in sync down to deleted pages. Input and output are pluggable, so the same source
+can go to more than one wiki.
 
 == Requirements Overview
 
@@ -18,21 +20,21 @@ on every build, and kept in sync down to deleted pages.
 | ID | Requirement | Priority
 
 | R1
-| Publish an Antora-generated HTML site into a Confluence space, preserving the navigation
-  hierarchy as a page tree.
+| Publish an Antora-generated HTML site into a wiki space — today a Confluence space —
+  preserving the navigation hierarchy as a page tree.
 | must
 
 | R2
-| Map several local documentation trees to several Confluence spaces within a single build.
+| Map several local documentation trees to several wiki spaces within a single build.
 | must
 
 | R3
-| Rewrite internal links so they point at the published Confluence pages — including links that
+| Rewrite internal links so they point at the published wiki pages — including links that
   cross from one space into another.
 | must
 
 | R4
-| Publish images and downloadable files as Confluence attachments and rewrite their references.
+| Publish images and downloadable files as wiki attachments and rewrite their references.
 | must
 
 | R5
@@ -40,7 +42,7 @@ on every build, and kept in sync down to deleted pages.
 | must
 
 | R6
-| Remove pages from Confluence that no longer exist locally, with a preview mode that only
+| Remove pages from the wiki that no longer exist locally, with a preview mode that only
   reports what would be removed.
 | should
 
@@ -51,9 +53,14 @@ on every build, and kept in sync down to deleted pages.
 | R8
 | Allow a different source format than Antora by supplying a custom parser.
 | could
+
+| R9
+| Allow a different target wiki than Confluence by adding an output — XWiki first — without
+  changing the core or the adapters.
+| should
 |===
 
-The functional core is deliberately narrow: this is a one-way publisher. Editing in Confluence
+The functional core is deliberately narrow: this is a one-way publisher. Editing in the wiki
 and syncing back is explicitly *not* a goal — see xref:03_context_and_scope.adoc[].
 
 == Quality Goals
@@ -64,8 +71,8 @@ and syncing back is explicitly *not* a goal — see xref:03_context_and_scope.ad
 
 | 1
 | Idempotence
-| Running `mvn atlassian:publish` twice without changing the source produces no new page
-  versions in Confluence. A reader looking at the page history sees only real content changes.
+| Running `mvn docs:publish` twice without changing the source produces no new page
+  versions in the wiki. A reader looking at the page history sees only real content changes.
 
 | 2
 | Safety of the target space
@@ -80,7 +87,7 @@ and syncing back is explicitly *not* a goal — see xref:03_context_and_scope.ad
 
 | 4
 | Confidentiality of credentials
-| Confluence credentials never appear in build output, not in a log line, an exception message,
+| Wiki credentials never appear in build output, not in a log line, an exception message,
   or a configuration dump — even at debug level.
 
 | 5
@@ -91,7 +98,7 @@ and syncing back is explicitly *not* a goal — see xref:03_context_and_scope.ad
 
 NOTE: Idempotence ranks above everything else for a reason. A publisher that rewrites every
 page on every build floods watchers with notifications and makes the page history useless — which
-is the fastest way to get the tool banned by a Confluence admin.
+is the fastest way to get the tool banned by a wiki admin.
 
 == Stakeholders
 
@@ -100,27 +107,27 @@ is the fastest way to get the tool banned by a Confluence admin.
 | Role | Interest | Expectation towards the architecture
 
 | Documentation author
-| Writes AsciiDoc, never opens Confluence
+| Writes AsciiDoc, never opens the wiki
 | Publishing is a build step they do not have to think about. Their source stays free of
-  Confluence-specific markup.
+  wiki-specific markup.
 
 | Development team
 | Owns the build
 | Integrates as an ordinary Maven plugin, fails the build loudly on real errors, and is
   configurable from `pom.xml` without code.
 
-| Confluence administrator
-| Owns the target instance
+| Wiki administrator
+| Owns the target instance — Confluence today, XWiki planned
 | No surprise deletions, no version spam, no credentials in logs, and API usage that stays
-  within the documented Confluence Cloud contract.
+  within the documented API contract of the wiki, e.g. Confluence Cloud REST v2.
 
 | Documentation reader
-| Reads in Confluence
+| Reads in the wiki
 | Pages look native: working internal links, real attachments, admonitions rendered as
-  Confluence macros — not a wall of pasted HTML.
+  the wiki's own macros — not a wall of pasted HTML.
 
 | Maintainer of this project
 | Extends the tool
-| Source formats and target behaviour are swappable at the seams, and the published API surface
-  stays small enough to evolve.
+| Inputs and outputs are swappable at the seams (`Parser`, `Target`), and the published API
+  surface stays small enough to evolve.
 |===

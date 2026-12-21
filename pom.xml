@@ -3,17 +3,16 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 
 	<modelVersion>4.0.0</modelVersion>
-	<groupId>io.github.huber-and.atlassian</groupId>
-	<artifactId>atlassian-tools</artifactId>
+	<groupId>io.github.huber-and.docs</groupId>
+	<artifactId>docs-publisher-parent</artifactId>
 	<version>${revision}${changelist}</version>
 	<packaging>pom</packaging>
-	<name>Atlassian Tools</name>
-	<description>A comprehensive suite of Java tools and libraries for
-		integrating with Atlassian Confluence, including a REST API client, HTML
-		publishing utility, and Maven plugin.</description>
-	<url>https://github.com/huber-and/atlassian-tools</url>
+	<name>Docs Publisher</name>
+	<description>Publishes documentation written in AsciiDoc/Antora to wikis such as
+		Confluence, with pluggable input and output formats.</description>
+	<url>https://github.com/huber-and/docs-publisher</url>
 	<properties>
-		<revision>0.3.2</revision>
+		<revision>0.4.0</revision>
 		<changelist>-SNAPSHOT</changelist>
 		<maven.compiler.source>21</maven.compiler.source>
 		<maven.compiler.target>21</maven.compiler.target>
@@ -30,7 +29,6 @@
 		<jacoco.plugin.version>0.8.15</jacoco.plugin.version>
 		<maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
 		<central-publishing.plugin.version>0.11.0</central-publishing.plugin.version>
-		<openapi-generator.plugin.version>7.25.0</openapi-generator.plugin.version>
 		<frontend.plugin.version>2.0.2</frontend.plugin.version>
 		<shade.plugin.version>3.6.2</shade.plugin.version>
 		<jar.plugin.version>3.5.1</jar.plugin.version>
@@ -47,9 +45,16 @@
 		<jakarta-annotation.version>3.0.0</jakarta-annotation.version>
 		<swagger-annotations.version>2.2.55</swagger-annotations.version>
 		<httpclient5.version>5.6.5</httpclient5.version>
+		<!-- Confluence REST client from huber-and/atlassian-tools (Maven Central) -->
+		<wiki-client.version>0.3.1</wiki-client.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>io.github.huber-and.atlassian</groupId>
+				<artifactId>wiki-client</artifactId>
+				<version>${wiki-client.version}</version>
+			</dependency>
 			<!-- BOM imports: keep the whole family on one consistent version -->
 			<dependency>
 				<groupId>org.junit</groupId>
@@ -117,14 +122,14 @@
 		<developer>
 			<name>Andreas Huber</name>
 			<email>andreas@the-hubers.de</email>
-			<url>https://github.com/huber-and/atlassian-tools</url>
+			<url>https://github.com/huber-and/docs-publisher</url>
 		</developer>
 	</developers>
 	<scm>
-		<connection>scm:git:git://github.com/huber-and/atlassian-tools.git</connection>
+		<connection>scm:git:git://github.com/huber-and/docs-publisher.git</connection>
 		<developerConnection>
-			scm:git:ssh://github.com:huber-and/atlassian-tools.git</developerConnection>
-		<url>https://github.com/huber-and/atlassian-tools/tree/main</url>
+			scm:git:ssh://github.com:huber-and/docs-publisher.git</developerConnection>
+		<url>https://github.com/huber-and/docs-publisher/tree/main</url>
 	</scm>
 	<build>
 		<plugins>
@@ -177,8 +182,8 @@
 				<artifactId>maven-compiler-plugin</artifactId>
 				<version>${compiler.plugin.version}</version>
 				<configuration>
-					<!-- Verified clean across all three Java modules, including the OpenAPI-generated
-					     client, before enabling: zero warnings under -Xlint:all as of this change. -->
+					<!-- Verified clean across all Java modules before enabling: zero warnings
+					     under -Xlint:all as of this change. -->
 					<compilerArgs>
 						<arg>-Xlint:all,-options,-processing</arg>
 					</compilerArgs>
@@ -189,14 +194,6 @@
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>${jacoco.plugin.version}</version>
-				<configuration>
-					<!-- wiki-client is generated from Atlassian's OpenAPI specification and has
-					     no hand-written logic to cover; measuring it would only dilute the
-					     number for the code that is actually maintained here. -->
-					<excludes>
-						<exclude>net/atlassian/wiki/rest/**</exclude>
-					</excludes>
-				</configuration>
 				<executions>
 					<execution>
 						<id>prepare-agent</id>
@@ -302,10 +299,11 @@
 		</pluginManagement>
 	</build>
 	<modules>
-		<module>wiki-client</module>
-		<module>wiki-publisher</module>
-		<module>maven-plugin</module>
-		<module>cli</module>
+		<module>docs-publisher-core</module>
+		<module>input-antora</module>
+		<module>output-confluence</module>
+		<module>docs-maven-plugin</module>
+		<module>docs-cli</module>
 		<module>architecture-docs</module>
 	</modules>
 

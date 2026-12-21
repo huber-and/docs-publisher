@@ -3,8 +3,8 @@ ifndef::imagesdir[:imagesdir: ../images]
 [[section-deployment-view]]
 = 7. Deployment View
 
-The system has no server side of its own. It is a build-time tool: it runs wherever Maven runs and
-its only runtime dependency is a reachable Confluence Cloud instance.
+The system has no server side of its own. It is a build-time tool: it runs wherever Maven or a
+JVM runs, and its only runtime dependency is a reachable wiki — today a Confluence Cloud instance.
 
 == Infrastructure Level 1
 
@@ -15,9 +15,9 @@ its only runtime dependency is a reachable Confluence Cloud instance.
   │  JDK 21   Maven ≥ 3.9.2   Node 24 (*)   │
   │                                         │
   │  ┌───────────────┐   ┌───────────────┐  │
-  │  │ Antora build  │──►│ Maven plugin  │  │
-  │  │ (site → HTML) │   │ atlassian:    │  │
-  │  └───────────────┘   │ publish       │  │
+  │  │ Antora build  │──►│ docs:publish  │  │
+  │  │ (site → HTML) │   │ or CLI        │  │
+  │  └───────────────┘   │ docs-publisher│  │
   │                      └───────┬───────┘  │
   └──────────────────────────────┼──────────┘
                                  │ HTTPS
@@ -25,6 +25,7 @@ its only runtime dependency is a reachable Confluence Cloud instance.
                    ┌──────────────────────────┐
                    │ Confluence Cloud         │
                    │ *.atlassian.net/wiki     │
+                   │ (XWiki planned)          │
                    └──────────────────────────┘
 
   (*) only in the module that generates the Antora site
@@ -35,11 +36,11 @@ its only runtime dependency is a reachable Confluence Cloud instance.
 | Element | Explanation
 
 | JDK 21
-| Required by the compiled bytecode of all three artifacts.
+| Required by the compiled bytecode of all artifacts.
 
 | Maven ≥ 3.9.2
 | Runs the plugin. The floor is inherited from the release tooling, see
-  xref:02_architecture_constraints.adoc[].
+  xref:02_architecture_constraints.adoc[]. Not needed for the CLI's shaded jar.
 
 | Node 24 / Antora 3.1
 | Only needed where the site is *generated*. Installed into the build by
@@ -47,14 +48,16 @@ its only runtime dependency is a reachable Confluence Cloud instance.
   its site elsewhere does not need Node at all.
 
 | Confluence Cloud
-| The target. Reached over HTTPS with the credentials of the configured account; the account's
+| The target of the `confluence` output. Reached over HTTPS with the credentials of the configured account; the account's
   permissions define what the tool may do.
 |===
 
 == Deployment of the Artifacts
 
-Three artifacts are published to Maven Central under the group
-`io.github.huber-and.atlassian`. Three GitHub Actions workflows drive the deployments:
+Five artifacts are published to Maven Central under the group `io.github.huber-and.docs`:
+`docs-publisher-core`, `input-antora`, `output-confluence`, `docs-maven-plugin` and `docs-cli`.
+The shaded CLI jar `docs-cli-<version>-shaded.jar` is attached to the GitHub release.
+`architecture-docs` is not deployed. Four GitHub Actions workflows drive the deployments:
 
 [options="header",cols="1,1,2"]
 |===
@@ -92,7 +95,7 @@ The documentation goes to two places, from one source.
 === To GitHub Pages
 
 `pages.yml` builds the Antora site and publishes it to
-https://huber-and.github.io/atlassian-tools[GitHub Pages]. This path does not involve Maven at
+https://huber-and.github.io/docs-publisher[GitHub Pages]. This path does not involve Maven at
 all — it needs no JDK, only Node and Antora — and it uses `playbook.yml`.
 
 Two settings in that playbook are load-bearing rather than decorative:
@@ -101,7 +104,7 @@ Two settings in that playbook are load-bearing rather than decorative:
   Antora ignores `edit_url` and emits a `file://` link into the CI runner's file system on every
   page. It also means Pages shows the state of `main`, not of a dirty checkout.
 `site.url`:: Must carry the repository path segment
-  (`https://huber-and.github.io/atlassian-tools`), otherwise sitemap, canonical and 404 URLs
+  (`https://huber-and.github.io/docs-publisher`), otherwise sitemap, canonical and 404 URLs
   point at the domain root. Setting it is also what makes Antora emit `sitemap.xml` and
   `404.html` in the first place.
 
@@ -111,15 +114,17 @@ the repository is not yet configured.
 
 === To Confluence
 
-The same source, published by the system itself. The result is public — https://the-hubers.atlassian.net/wiki/spaces/AT/pages/65437698/Architecture[the Architecture space] —
-which makes the Antora site and the Confluence pages directly comparable:
+The same source, published by the system itself into the Confluence space `DP` ("Docs
+Publisher"). The result is public — https://the-hubers.atlassian.net/wiki/spaces/DP[the Docs
+Publisher space], root page "Architecture" — which makes the Antora site and the Confluence pages
+directly comparable:
 
 [source,bash]
 ----
-mvn -pl architecture-docs clean compile atlassian:publish
+mvn -pl architecture-docs clean compile docs:publish
 ----
 
-`compile` runs Antora, which writes the site to `target/docs/docs/main`; `atlassian:publish`
+`compile` runs Antora, which writes the site to `target/docs/docs/main`; `docs:publish`
 picks it up and pushes it into the configured space. Both steps live in the same POM, so the
 published state can never be newer or older than the built site.
 
@@ -164,19 +169,22 @@ this publisher needs attachment access, content-property access for its content 
 exactly the operation that needs it, not at connect time.
 ====
 
-The workflow also triggers on changes to `wiki-publisher`, `wiki-client` and the Maven plugin, not
-just on documentation changes: a change to the publisher changes the *result* in Confluence even
+The workflow also triggers on changes to the core, the inputs, the outputs and the Maven plugin,
+not just on documentation changes: a change to the publisher changes the *result* in Confluence even
 when the source stays the same. Because unchanged pages are skipped by their content hash, such a
 run is cheap — and it doubles as a continuous integration test of the publisher against a real
 Confluence instance, which is the gap listed as D1 in xref:11_technical_risks.adoc[].
 
 [source,xml]
 ----
-<mapper>
-    <spaceKey>AT</spaceKey>
-    <root>Architecture</root>
-    <path>${project.basedir}/target/docs/docs/main</path>
-</mapper>
+<output>confluence</output>
+<mappers>
+    <mapper>
+        <space>DP</space>
+        <root>Architecture</root>
+        <path>${project.basedir}/target/docs/docs/main</path>
+    </mapper>
+</mappers>
 ----
 
 TIP: The path points into `target`, which means a `clean` build always publishes a freshly
@@ -185,3 +193,9 @@ generated site. Publishing a stale site is only possible by skipping `compile` o
 Credentials are not part of this configuration. `serverId` names a `<server>` entry in
 `settings.xml`, and the plugin decrypts its password through Maven's own mechanism — see
 xref:08_concepts.adoc[].
+
+=== To XWiki (planned)
+
+Phase 2 of the demo adds XWiki as a third target for the same source, through `output-xwiki`. The
+instance is not chosen yet — a hosted XWiki in the EU or a self-hosted one are both candidates.
+Until then the Antora site and the Confluence space are the two published copies.

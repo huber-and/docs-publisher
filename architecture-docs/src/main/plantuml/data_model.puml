@@ -1,0 +1,94 @@
+@startuml data_model
+!theme plain
+title Docs Publisher - Data Model
+
+skinparam classBackgroundColor #E8F4F8
+skinparam classBorderColor #0066CC
+
+entity Page {
+  *title: String
+  *source: Path (optional)
+  *parent: Page (optional)
+  --
+  *children: List<Page>
+  +equals(): boolean
+  +hashCode(): int
+}
+
+entity Attachment {
+  *fileName: String
+  *source: Path
+}
+
+entity Configuration {
+  *url: String
+  *username: String
+  *password: String
+  *debug: boolean
+  *input: String (default antora)
+  *output: String (default confluence)
+  *parserClass: String (optional)
+  *options: Map<String, String>
+  --
+  *mappers: Set<Mapper>
+}
+
+entity Mapper {
+  *space: String (alias: spaceKey, deprecated)
+  *root: String (optional)
+  *path: String
+  *deleteOrphans: boolean
+}
+
+entity MapperPages {
+  *space: String
+  *path: Path
+  *rootTitle: String (optional)
+  --
+  *pages: List<Page>
+}
+
+entity LinkTarget {
+  *kind: Kind
+  *title: String (for PAGE)
+  *space: String (for PAGE)
+  *foreign: boolean
+  *anchor: String (optional)
+  *file: Path (for ATTACHMENT)
+}
+
+entity TransformResult {
+  *content: String
+  --
+  *attachments: List<Attachment>
+  +add(Attachment): void
+}
+
+entity "PageBulk (Confluence)" as PageBulk {
+  *id: String
+  *title: String
+  *spaceId: String
+  *parentId: String
+  *version: Version
+}
+
+entity Version {
+  *number: int
+}
+
+Page ||--o{ Page: parent/children
+Page ||--o{ Attachment: contains
+
+Configuration ||--o{ Mapper: contains
+
+Mapper ||--|| MapperPages: parsed into
+MapperPages ||--o{ Page: holds
+MapperPages --> LinkTarget: indexed for link resolution
+
+TransformResult ||--o{ Attachment: returns
+
+PageBulk ||--|| Version: has
+
+Page --> PageBulk: remote mapping
+
+@enduml

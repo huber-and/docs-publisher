@@ -5,6 +5,9 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 == Technical Constraints
 
+TC1, TC2 and TC6 apply to the whole system. TC3 to TC5 are constraints of the Confluence output
+(`output-confluence`); a future XWiki output brings its own.
+
 [options="header",cols="1,2,3"]
 |===
 | ID | Constraint | Consequence
@@ -21,7 +24,8 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | TC3
 | Confluence Cloud REST API v2
-| The client is generated from Atlassian's OpenAPI v2 specification. Confluence *Server* and
+| The client, `wiki-client`, is generated from Atlassian's OpenAPI v2 specification and released
+  from https://github.com/huber-and/atlassian-tools[atlassian-tools]. Confluence *Server* and
   *Data Center* are not supported, because their API differs.
 
 | TC4
@@ -37,7 +41,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | TC6
 | Antora 3.1 output structure
-| The parser reads the generated `index.html` and its navigation panel. The HTML structure of
+| The Antora input (`input-antora`) reads the generated `index.html` and its navigation panel. The HTML structure of
   the Antora default UI is an implicit contract.
 |===
 

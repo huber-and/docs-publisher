@@ -8,7 +8,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 ....
   Usability
   ├── Q1  Publishing is a build step, no manual work
-  └── Q2  Published pages look native in Confluence
+  └── Q2  Published pages look native in the wiki
 
   Reliability
   ├── Q3  Idempotence: no write without a content change
@@ -26,7 +26,8 @@ ifndef::imagesdir[:imagesdir: ../images]
 
   Modifiability
   ├── Q11 A new source format needs no change to the core
-  └── Q12 The domain core is usable without Maven
+  ├── Q12 The domain core is usable without Maven
+  └── Q13 A new wiki needs no change to the core
 ....
 
 == Quality Scenarios
@@ -38,7 +39,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 | ID | Stimulus | Expected reaction
 
 | Q3
-| `mvn atlassian:publish` runs twice, source unchanged
+| `mvn docs:publish` runs twice, source unchanged
 | The second run creates no page version. The page history shows one entry, the log reports the
   pages as unchanged.
 
@@ -48,7 +49,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Q4
 | One of three configured spaces is unreachable
-| The other two are published completely. The build fails at the end with the space key of the
+| The other two are published completely. The build fails at the end with the space of the
   failed mapper.
 
 | Q4a
@@ -57,7 +58,7 @@ ifndef::imagesdir[:imagesdir: ../images]
   mapper is reported as failed.
 
 | Q5
-| Confluence answers one request with a transient error
+| The wiki answers one request with a transient error
 | The request is retried once. Only a second failure counts as a failure.
 |===
 
@@ -88,12 +89,12 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Q8a
 | `deleteOrphans` is enabled and a page vanished locally
-| The page is moved to the trash, not purged, and can be restored in Confluence.
+| The page is moved to the trash, not purged, and can be restored in the wiki (Confluence output).
 
 | Q8b
 | A class name pointing at an arbitrary class is configured as `parserClass`
 | The class is not initialized and not instantiated. The build fails with `does not implement
-  io.github.huber_and.atlassian.wiki.parser.Parser`.
+  io.github.huber_and.docs.parser.Parser`.
 |===
 
 === Analysability
@@ -103,8 +104,9 @@ ifndef::imagesdir[:imagesdir: ../images]
 | ID | Stimulus | Expected reaction
 
 | Q9
-| A reader asks which parser produced a published space
-| The log line `Using parser …` names the implementation on `info` level.
+| A reader asks which input and output produced a published space
+| The log lines `Using input …` and `Using output …` name both, with their implementation class,
+  on `info` level.
 
 | Q10
 | A page links to a chapter that was removed
@@ -124,16 +126,23 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Q11
 | A team publishes Markdown-generated HTML instead of Antora
-| They implement `Parser`, add it to the plugin classpath and set `parserClass`. No change to
-  `wiki-publisher`.
+| They implement `Parser`, register it as a service, add it to the plugin classpath and set
+  `input`. No change to `docs-publisher-core`.
 
 | Q12
 | An application wants to publish without Maven
-| It depends on `wiki-publisher`, builds a `Configuration` and calls `Publisher.publish()`. No
-  Maven artifact is pulled in.
+| It depends on `docs-publisher-core` plus the input and output it needs, builds a
+  `Configuration` and calls `Publisher.publish()`. No Maven artifact is pulled in.
+
+| Q13
+| The same documentation is to be published to XWiki as well
+| An `output-xwiki` module implements `Target` and registers it as a service; a second mapper
+  configuration with `output=xwiki` publishes the same site. No change to `docs-publisher-core`,
+  `input-antora` or the adapters.
 |===
 
 NOTE: Q3, Q6, Q7 and Q8b are covered by unit tests — the credential exclusions, the path-traversal
-guard and the parser type check each have their own test class. The scenarios that need a live
-Confluence instance are covered by local integration tests that are excluded from CI, which is a
-known gap listed in xref:11_technical_risks.adoc[].
+guard and the parser type check each have their own test class; the latter also covers the
+resolution of inputs and outputs by name. The scenarios that need a live Confluence instance are
+covered by local integration tests that are excluded from CI, which is a known gap listed in
+xref:11_technical_risks.adoc[].

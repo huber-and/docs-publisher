@@ -7,17 +7,19 @@ single maintainer, a backport branch would be a promise that could not be kept r
 
 | Version | Supported |
 | :--- | :--- |
-| latest release on [Maven Central](https://mvnrepository.com/artifact/io.github.huber-and.atlassian) | ✅ |
+| latest release on [Maven Central](https://mvnrepository.com/artifact/io.github.huber-and.docs) | ✅ |
 | any earlier version | ❌ upgrade to the latest |
 
-Versions are `0.x`, so breaking changes can occur between minor versions. See the
-[release notes](https://github.com/huber-and/atlassian-tools/releases) before upgrading.
+Versions are `0.x`, so breaking changes can occur between minor versions. Releases up to 0.3.x
+were published from [atlassian-tools](https://github.com/huber-and/atlassian-tools) under
+`io.github.huber-and.atlassian`; they receive no further fixes — upgrade to `io.github.huber-and.docs`. See the
+[release notes](https://github.com/huber-and/docs-publisher/releases) before upgrading.
 
 ## Reporting a Vulnerability
 
 Please report security issues **privately**, not as a public issue:
 
-> **[Report a vulnerability](https://github.com/huber-and/atlassian-tools/security/advisories/new)**
+> **[Report a vulnerability](https://github.com/huber-and/docs-publisher/security/advisories/new)**
 
 This uses GitHub's private vulnerability reporting. Only the maintainer sees the report, and it
 can be turned into a published advisory once a fix is available.
@@ -38,14 +40,14 @@ The tools in this repository run at **build time**, not as a service. There is n
 socket, no request handling and no multi-tenant state — so the interesting attack surface is not
 a remote one. What matters instead:
 
-**Credentials.** The publisher authenticates against Confluence with an account that can create,
+**Credentials.** The publisher authenticates against the wiki (Confluence today) with an account that can create,
 change and delete pages. Anything that could expose those credentials — a log line, an exception
 message, a configuration dump — is treated as a security issue. Accordingly, `username` and
 `password` are configuration-only parameters with no CLI property, so they cannot be passed as
 `-D` arguments and end up in a CI log; both are excluded from `Configuration.toString()`; and only
 the host of the target URL is logged, never the full URL.
 
-The standalone `atlassian-cli` module has no `--password` option either, for a related but
+The standalone `docs-cli` module has no `--password` option either, for a related but
 different reason: a real process's argument list stays visible via shell history and via
 `ps`/`/proc/<pid>/cmdline` for as long as it runs, which is a broader exposure than a CI log entry.
 Its credential order is environment variables, then a `--credentials-file` that is rejected unless
@@ -58,9 +60,10 @@ not write: hrefs in the navigation, `img src` attributes in page bodies. Every o
 is resolved through `SafePaths`, which rejects absolute paths and paths escaping the configured
 source directory. A bypass of that guard is a security issue.
 
-**Dynamic class loading.** `parserClass` names a class that is loaded at runtime. It is resolved
-without running its static initializers and is only instantiated after it has been verified to
-implement `Parser`. The value comes from build configuration, which already implies code execution
+**Dynamic class loading.** Inputs and outputs are discovered via `java.util.ServiceLoader` from the
+classpath — in the CLI also from the jars in `--plugin-dir` — and `parserClass` names a class that
+is loaded at runtime. The latter is resolved without running its static initializers and is only
+instantiated after it has been verified to implement `Parser`. The value comes from build configuration, which already implies code execution
 in a Maven build — but a way to execute code from a source that is *not* build configuration would
 be a security issue.
 

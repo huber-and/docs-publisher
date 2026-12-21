@@ -12,7 +12,7 @@ under constraints you cannot see.
 
 If someone's behaviour in this project's issues, pull requests or discussions is unacceptable,
 report it to the maintainer. The repository's
-[private reporting form](https://github.com/huber-and/atlassian-tools/security/advisories/new) is
+[private reporting form](https://github.com/huber-and/docs-publisher/security/advisories/new) is
 the only channel here that nobody but the maintainer can read, so it serves for conduct reports as
 well — just say that the report is about conduct rather than a vulnerability. Reports are handled
 confidentially.
