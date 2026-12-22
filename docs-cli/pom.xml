@@ -14,7 +14,7 @@
 	<packaging>jar</packaging>
 	<name>Docs Publisher CLI</name>
 	<description>
-		Standalone command-line tool for publishing documentation to a wiki such as Confluence,
+		Standalone command-line tool for publishing documentation to a wiki such as Confluence or XWiki,
 		for use outside Maven builds.
 	</description>
 
@@ -80,6 +80,11 @@
 		<dependency>
 			<groupId>io.github.huber-and.docs</groupId>
 			<artifactId>output-confluence</artifactId>
+			<version>${revision}${changelist}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.github.huber-and.docs</groupId>
+			<artifactId>output-xwiki</artifactId>
 			<version>${revision}${changelist}</version>
 		</dependency>
 		<dependency>

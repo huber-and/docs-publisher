@@ -93,6 +93,11 @@
 			<version>${revision}${changelist}</version>
 		</dependency>
 		<dependency>
+			<groupId>io.github.huber-and.docs</groupId>
+			<artifactId>output-xwiki</artifactId>
+			<version>${revision}${changelist}</version>
+		</dependency>
+		<dependency>
 			<groupId>org.junit.jupiter</groupId>
 			<artifactId>junit-jupiter-api</artifactId>
 			<scope>test</scope>

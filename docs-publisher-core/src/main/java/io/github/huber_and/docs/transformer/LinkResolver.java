@@ -95,9 +95,13 @@ public final class LinkResolver {
 	/** The mapper paths, forming the boundary for attachment candidates. */
 	private final List<Path> roots;
 
-	private LinkResolver(final Map<Path, PageRef> pages, final List<Path> roots) {
+	/** The parsed content the index was built from. */
+	private final List<MapperPages> sources;
+
+	private LinkResolver(final Map<Path, PageRef> pages, final List<Path> roots, final List<MapperPages> sources) {
 		this.pages = pages;
 		this.roots = roots;
+		this.sources = sources;
 	}
 
 	/**
@@ -110,7 +114,7 @@ public final class LinkResolver {
 	 * @return an empty resolver
 	 */
 	public static LinkResolver empty() {
-		return new LinkResolver(Map.of(), List.of());
+		return new LinkResolver(Map.of(), List.of(), List.of());
 	}
 
 	/**
@@ -134,7 +138,7 @@ public final class LinkResolver {
 			source.pages().forEach(page -> register(index, page, source.space()));
 		}
 		log.info("Link index built from {} mapper(s) with {} page(s)", sources.size(), index.size());
-		return new LinkResolver(index, roots);
+		return new LinkResolver(index, roots, List.copyOf(sources));
 	}
 
 	private static void register(final Map<Path, PageRef> index, final Page page, final String space) {
@@ -142,6 +146,18 @@ public final class LinkResolver {
 			index.put(page.getSource().normalize(), new PageRef(page.getTitle(), space));
 		}
 		page.getChildren().forEach(child -> register(index, child, space));
+	}
+
+	/**
+	 * Returns the parsed content of all mappers.
+	 *
+	 * For outputs that address a page by something other than its title and have to
+	 * know all addresses before the first page is written.
+	 *
+	 * @return one entry per successfully parsed mapper
+	 */
+	public List<MapperPages> sources() {
+		return sources;
 	}
 
 	/**

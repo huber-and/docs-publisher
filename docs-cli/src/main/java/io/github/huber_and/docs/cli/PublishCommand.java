@@ -78,7 +78,8 @@ public class PublishCommand {
 			}
 			fileConfig = options.getConfigFile() != null ? ConfigFileLoader.load(options.getConfigFile())
 					: new ConfigFile();
-			credentials = CredentialResolver.resolve(options, System.getenv(), System.console());
+			credentials = CredentialResolver.resolve(options, ConfigurationBuilder.output(options, fileConfig),
+					System.getenv(), System.console());
 		} catch (final CredentialResolutionException e) {
 			printError(e, options.isVerbose());
 			return EXIT_USAGE_ERROR;

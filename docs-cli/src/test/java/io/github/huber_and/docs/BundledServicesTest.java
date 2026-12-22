@@ -23,11 +23,11 @@ import org.junit.jupiter.api.Test;
 
 import io.github.huber_and.docs.antora.AntoraParser;
 import io.github.huber_and.docs.confluence.ConfluenceTarget;
+import io.github.huber_and.docs.xwiki.XWikiTarget;
 
 /**
- * Checks, on the classpath of the CLI (which bundles {@code input-antora} and
- * {@code output-confluence}), that the default input and output are found through
- * the {@link java.util.ServiceLoader} registrations of those modules.
+ * Checks, on the classpath of the CLI (which bundles {@code input-antora},
+ * {@code output-confluence} and {@code output-xwiki}), that they are found through the {@link java.util.ServiceLoader} registrations of those modules.
  *
  * Lives in the CLI module because it is the first one that sees both registrations.
  *
@@ -52,12 +52,20 @@ class BundledServicesTest {
 	}
 
 	@Test
-	void unknownOutputListsTheBundledOne() {
+	void xwikiOutputIsBundled() {
 		final var config = new Configuration();
 		config.setOutput("xwiki");
 
+		assertEquals(XWikiTarget.class, new Publisher(config).getTarget().getClass());
+	}
+
+	@Test
+	void unknownOutputListsTheBundledOnes() {
+		final var config = new Configuration();
+		config.setOutput("nowiki");
+
 		final var e = assertThrows(IllegalStateException.class, () -> new Publisher(config));
 
-		assertTrue(e.getMessage().contains("[confluence]"), () -> "unexpected message: " + e.getMessage());
+		assertTrue(e.getMessage().contains("[confluence, xwiki]"), () -> "unexpected message: " + e.getMessage());
 	}
 }

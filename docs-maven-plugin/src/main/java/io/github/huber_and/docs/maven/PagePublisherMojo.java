@@ -131,7 +131,7 @@ public class PagePublisherMojo extends AbstractMojo {
 	private String input;
 
 	/**
-	 * Name of the output the content is published to, e.g. {@code confluence}.
+	 * Name of the output the content is published to, {@code confluence} or {@code xwiki}.
 	 */
 	@Parameter(property = "docs.output", defaultValue = Configuration.DEFAULT_OUTPUT)
 	private String output;

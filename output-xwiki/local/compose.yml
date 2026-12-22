@@ -1,0 +1,45 @@
+# Local XWiki for developing and testing output-xwiki. Only reachable from this machine.
+# Start: docker compose up -d, then http://localhost:8080/xwiki (user superadmin, password in .env)
+name: docs-publisher-xwiki
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: xwiki
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: xwiki
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=builtin --locale=C.UTF-8
+    volumes:
+      - db:/var/lib/postgresql/data
+  xwiki:
+    image: xwiki:18.10.1-postgres-tomcat
+    depends_on: [db]
+    ports:
+      - 127.0.0.1:8080:8080
+    environment:
+      DB_USER: xwiki
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE: xwiki
+      DB_HOST: db
+      CONTEXT_PATH: xwiki
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD}
+    # Enables superadmin and installs the standard flavor without the interactive wizard.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        w=/usr/local/tomcat/webapps/ROOT/WEB-INF
+        if [ -d "$$w" ]; then
+          echo "xwiki.superadminpassword=$$SUPERADMIN_PASSWORD" >> "$$w/xwiki.cfg"
+          {
+            echo "distribution.automaticStartOnMainWiki=true"
+            echo "distribution.job.interactive=false"
+            echo "distribution.defaultUI=org.xwiki.platform:xwiki-platform-distribution-flavor-mainwiki/18.10.1"
+          } >> "$$w/xwiki.properties"
+        fi
+        exec docker-entrypoint.sh xwiki
+    volumes:
+      - data:/usr/local/xwiki/data
+volumes:
+  db:
+  data:

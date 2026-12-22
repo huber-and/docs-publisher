@@ -44,17 +44,19 @@ public final class ArgumentParser {
 			                      [--debug] [--verbose|-v] [--help|-h] [--version]
 
 			  --url <url>              Base URL of the target wiki. Required.
-			  --space <space>          Space to publish to (Confluence: the space key). Single-mapper mode.
+			  --space <space>          Space to publish to (Confluence: the space key;
+			                           XWiki: the space, dots between nested ones). Single-mapper mode.
 			                           --space-key is accepted as the former name.
 			  --path <path>            Local directory to publish. Single-mapper mode.
 			  --root <title>           Title of the root page to publish under. Optional.
-			  --delete-orphans         Remove pages that no longer exist locally (Confluence: trash; default).
+			  --delete-orphans         Remove pages that no longer exist locally (to the trash; default).
 			  --no-delete-orphans      Only report orphaned pages, do not remove them.
 			  --config <file.yaml>     Read one or more mappers from a YAML file. Cannot be combined
 			                           with --space/--path/--root/--delete-orphans.
 			  --input <name>           Input that reads the local content. Default: antora.
-			  --output <name>          Output the content is published to. Default: confluence.
-			  --option <key>=<value>   Input- or output-specific option, e.g. jira.url=https://... Repeatable.
+			  --output <name>          Output the content is published to. confluence (default) or xwiki.
+			  --option <key>=<value>   Input- or output-specific option, e.g. jira.url=https://... or
+			                           xwiki.wiki=<name>. Repeatable.
 			  --parser-class <fqcn>    Fully qualified name of a Parser not registered as an input.
 			  --plugin-dir <dir>       Directory of additional jars with inputs, outputs or parser classes.
 			  --jira-url <url>         Confluence: Jira base URL. Needed for --jira-rendering link and --jira-detect-links.
@@ -68,7 +70,8 @@ public final class ArgumentParser {
 			  --version                Print the version and exit.
 
 			Credentials are never accepted as a command-line flag. In order of precedence:
-			  1. CONFLUENCE_USERNAME / CONFLUENCE_API_TOKEN environment variables.
+			  1. Environment variables: CONFLUENCE_USERNAME / CONFLUENCE_API_TOKEN, or with
+			     --output xwiki XWIKI_USERNAME / XWIKI_PASSWORD.
 			  2. --credentials-file (rejected unless it is readable/writable by its owner only).
 			  3. An interactive prompt, only when a terminal is attached.
 			""";

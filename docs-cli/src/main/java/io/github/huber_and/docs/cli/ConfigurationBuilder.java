@@ -60,8 +60,7 @@ public final class ConfigurationBuilder {
 		}
 		config.setInput(StringUtils.defaultIfBlank(StringUtils.defaultIfBlank(options.getInput(), fileConfig.getInput()),
 				Configuration.DEFAULT_INPUT));
-		config.setOutput(StringUtils.defaultIfBlank(
-				StringUtils.defaultIfBlank(options.getOutput(), fileConfig.getOutput()), Configuration.DEFAULT_OUTPUT));
+		config.setOutput(output(options, fileConfig));
 		config.setOptions(options(options, fileConfig));
 		config.setDebug(options.isDebug());
 		config.setUsername(credentials.username());
@@ -69,6 +68,17 @@ public final class ConfigurationBuilder {
 		config.setMappers(options.getConfigFile() != null ? new LinkedHashSet<>(fileConfig.getMappers())
 				: Set.of(singleMapper(options)));
 		return config;
+	}
+
+	/**
+	 * Determines the name of the selected output.
+	 *
+	 * @param options    the parsed command-line options
+	 * @param fileConfig the configuration file, empty if none was given
+	 * @return the name from the command line, the file or the default, in this order
+	 */
+	static String output(final CliOptions options, final ConfigFile fileConfig) {
+		return StringUtils.firstNonBlank(options.getOutput(), fileConfig.getOutput(), Configuration.DEFAULT_OUTPUT);
 	}
 
 	/**

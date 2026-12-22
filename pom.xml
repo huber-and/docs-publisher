@@ -9,7 +9,7 @@
 	<packaging>pom</packaging>
 	<name>Docs Publisher</name>
 	<description>Publishes documentation written in AsciiDoc/Antora to wikis such as
-		Confluence, with pluggable input and output formats.</description>
+		Confluence and XWiki, with pluggable input and output formats.</description>
 	<url>https://github.com/huber-and/docs-publisher</url>
 	<properties>
 		<revision>0.4.0</revision>
@@ -302,6 +302,7 @@
 		<module>docs-publisher-core</module>
 		<module>input-antora</module>
 		<module>output-confluence</module>
+		<module>output-xwiki</module>
 		<module>docs-maven-plugin</module>
 		<module>docs-cli</module>
 		<module>architecture-docs</module>

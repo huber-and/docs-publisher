@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 
@@ -29,7 +30,7 @@ import org.apache.commons.lang3.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Resolves Confluence credentials without ever accepting a plaintext password
+ * Resolves the credentials of the target wiki without ever accepting a plaintext password
  * as a command-line argument.
  *
  * <p>
@@ -56,7 +57,13 @@ public final class CredentialResolver {
 	 * Resolves credentials, trying environment variables, then a
 	 * {@code --credentials-file}, then an interactive prompt.
 	 *
+	 * The environment variables are named after the output, so that a token meant for
+	 * one wiki is never sent to another: {@code CONFLUENCE_USERNAME} and
+	 * {@code CONFLUENCE_API_TOKEN} for Confluence, {@code <OUTPUT>_USERNAME} and
+	 * {@code <OUTPUT>_PASSWORD} for any other output, e.g. {@code XWIKI_PASSWORD}.
+	 *
 	 * @param options the parsed command-line options
+	 * @param output  the name of the selected output
 	 * @param env     the process environment
 	 * @param console the controlling terminal, or {@code null} if none is
 	 *                attached
@@ -65,12 +72,15 @@ public final class CredentialResolver {
 	 *                                        credentials file is rejected
 	 * @throws IOException                   if the credentials file cannot be read
 	 */
-	public static Credentials resolve(final CliOptions options, final Map<String, String> env, final Console console)
-			throws CredentialResolutionException, IOException {
-		final var token = env.get("CONFLUENCE_API_TOKEN");
+	public static Credentials resolve(final CliOptions options, final String output, final Map<String, String> env,
+			final Console console) throws CredentialResolutionException, IOException {
+		final var prefix = output.strip().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "_");
+		final var usernameVariable = prefix + "_USERNAME";
+		final var passwordVariable = prefix + ("CONFLUENCE".equals(prefix) ? "_API_TOKEN" : "_PASSWORD");
+		final var token = env.get(passwordVariable);
 		if (StringUtils.isNotBlank(token)) {
-			log.debug("Using credentials from CONFLUENCE_USERNAME/CONFLUENCE_API_TOKEN");
-			final var username = StringUtils.defaultIfBlank(options.getUsername(), env.get("CONFLUENCE_USERNAME"));
+			log.debug("Using credentials from {}/{}", usernameVariable, passwordVariable);
+			final var username = StringUtils.defaultIfBlank(options.getUsername(), env.get(usernameVariable));
 			return new Credentials(username, token);
 		}
 		if (options.getCredentialsFile() != null) {
@@ -80,8 +90,8 @@ public final class CredentialResolver {
 			log.debug("Using an interactive prompt for credentials");
 			return fromPrompt(options, console);
 		}
-		throw new CredentialResolutionException("No credentials found. Set CONFLUENCE_USERNAME and "
-				+ "CONFLUENCE_API_TOKEN, pass --credentials-file, or run in a terminal to be prompted. "
+		throw new CredentialResolutionException("No credentials found. Set " + usernameVariable + " and "
+				+ passwordVariable + ", pass --credentials-file, or run in a terminal to be prompted. "
 				+ "See --help.");
 	}
 
@@ -115,8 +125,8 @@ public final class CredentialResolver {
 
 	private static Credentials fromPrompt(final CliOptions options, final Console console) {
 		final var username = StringUtils.isNotBlank(options.getUsername()) ? options.getUsername()
-				: console.readLine("Confluence username: ");
-		final var password = new String(console.readPassword("Confluence password or API token: "));
+				: console.readLine("Username: ");
+		final var password = new String(console.readPassword("Password or API token: "));
 		return new Credentials(username, password);
 	}
 }

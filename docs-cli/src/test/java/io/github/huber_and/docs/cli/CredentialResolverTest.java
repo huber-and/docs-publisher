@@ -47,10 +47,23 @@ class CredentialResolverTest {
 		final var options = new CliOptions();
 		final var env = Map.of("CONFLUENCE_USERNAME", "jane", "CONFLUENCE_API_TOKEN", "token-123");
 
-		final var credentials = CredentialResolver.resolve(options, env, null);
+		final var credentials = CredentialResolver.resolve(options, "confluence", env, null);
 
 		assertEquals("jane", credentials.username());
 		assertEquals("token-123", credentials.password());
+	}
+
+	@Test
+	void environmentVariablesBelongToTheSelectedOutput() throws Exception {
+		final var options = new CliOptions();
+		final var confluence = Map.of("CONFLUENCE_USERNAME", "jane", "CONFLUENCE_API_TOKEN", "token-123");
+
+		final var e = assertThrows(CredentialResolutionException.class,
+				() -> CredentialResolver.resolve(options, "xwiki", confluence, null));
+		assertTrue(e.getMessage().contains("XWIKI_PASSWORD"));
+
+		final var xwiki = Map.of("XWIKI_USERNAME", "joe", "XWIKI_PASSWORD", "pw", "CONFLUENCE_API_TOKEN", "token-123");
+		assertEquals(new Credentials("joe", "pw"), CredentialResolver.resolve(options, "XWiki", xwiki, null));
 	}
 
 	@Test
@@ -59,7 +72,7 @@ class CredentialResolverTest {
 		options.setUsername("cli-user");
 		final var env = Map.of("CONFLUENCE_USERNAME", "env-user", "CONFLUENCE_API_TOKEN", "token-123");
 
-		final var credentials = CredentialResolver.resolve(options, env, null);
+		final var credentials = CredentialResolver.resolve(options, "confluence", env, null);
 
 		assertEquals("cli-user", credentials.username());
 	}
@@ -74,7 +87,7 @@ class CredentialResolverTest {
 		final var options = new CliOptions();
 		options.setCredentialsFile(file);
 
-		final var credentials = CredentialResolver.resolve(options, Map.of(), null);
+		final var credentials = CredentialResolver.resolve(options, "confluence", Map.of(), null);
 
 		assertEquals("jane", credentials.username());
 		assertEquals("token-123", credentials.password());
@@ -92,7 +105,7 @@ class CredentialResolverTest {
 		options.setCredentialsFile(file);
 
 		final var e = assertThrows(CredentialResolutionException.class,
-				() -> CredentialResolver.resolve(options, Map.of(), null));
+				() -> CredentialResolver.resolve(options, "confluence", Map.of(), null));
 
 		assertTrue(e.getMessage().contains("chmod 600"));
 	}
@@ -107,7 +120,7 @@ class CredentialResolverTest {
 		final var options = new CliOptions();
 		options.setCredentialsFile(file);
 
-		assertThrows(CredentialResolutionException.class, () -> CredentialResolver.resolve(options, Map.of(), null));
+		assertThrows(CredentialResolutionException.class, () -> CredentialResolver.resolve(options, "confluence", Map.of(), null));
 	}
 
 	@Test
@@ -115,7 +128,7 @@ class CredentialResolverTest {
 		final var options = new CliOptions();
 
 		final var e = assertThrows(CredentialResolutionException.class,
-				() -> CredentialResolver.resolve(options, Map.of(), null));
+				() -> CredentialResolver.resolve(options, "confluence", Map.of(), null));
 
 		assertTrue(e.getMessage().contains("No credentials found"));
 	}
