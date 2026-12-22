@@ -59,6 +59,9 @@ final class FakeXWiki implements AutoCloseable {
 	/** A page that must not be created or changed. */
 	String unwritable = "";
 
+	/** A page someone is editing. */
+	String locked = "";
+
 	private final JsonMapper json = JsonMapper.shared();
 
 	private final HttpServer server;
@@ -144,6 +147,10 @@ final class FakeXWiki implements AutoCloseable {
 		case "PUT" -> {
 			if (reference.equals(unwritable)) {
 				respond(exchange, 401, "");
+				return;
+			}
+			if (reference.equals(locked)) {
+				respond(exchange, 412, "");
 				return;
 			}
 			final var sent = json.readTree(body);

@@ -468,6 +468,7 @@ public class XWikiClient {
 		final var status = response.statusCode();
 		final var hint = switch (status) {
 		case 401, 403 -> "the user lacks the right to do this";
+		case XWikiException.LOCKED -> "the page is locked, someone is editing it";
 		case 301, 302, 303, 307, 308 -> "redirected to " + response.headers().firstValue("Location").orElse("?")
 				+ ", check the XWiki URL";
 		default -> StringUtils.abbreviate(StringUtils.normalizeSpace(body), 200);

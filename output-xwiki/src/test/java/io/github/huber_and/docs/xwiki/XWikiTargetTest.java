@@ -324,6 +324,34 @@ class XWikiTargetTest {
 	}
 
 	@Test
+	void spaceHomeSomeoneIsWritingDoesNotFailTheRun() throws Exception {
+		unsorted();
+		wiki.pages.remove(SPACE_HOME);
+		wiki.locked = SPACE_HOME;
+		publish();
+		assertTrue(!wiki.pages.containsKey(SPACE_HOME));
+		assertTrue(wiki.pinned.containsKey(ROOT));
+	}
+
+	@Test
+	void lockedPageFailsTheRunAfterEverythingElseIsPublished() throws Exception {
+		unsorted();
+		wiki.add("xwiki:Docs.Architecture.gone.WebHome", "", "");
+		wiki.locked = "xwiki:Docs.Architecture.two.WebHome";
+		final var e = assertThrows(IOException.class, this::publish);
+		assertTrue(e.getMessage().contains(wiki.locked), e.getMessage());
+		assertTrue(!wiki.pages.containsKey(wiki.locked));
+		assertTrue(wiki.pages.containsKey("xwiki:Docs.Architecture.two.z.WebHome"));
+		assertTrue(wiki.pages.containsKey("xwiki:Docs.Architecture.ten.WebHome"));
+		assertTrue(!wiki.pages.containsKey("xwiki:Docs.Architecture.gone.WebHome"));
+		assertTrue(wiki.pinned.containsKey(ROOT));
+
+		final var page = wiki.locked;
+		wiki.locked = "";
+		assertEquals(List.of("PUT " + page), publish());
+	}
+
+	@Test
 	void homeOfASpaceBelowAnotherRootIsNoOrphan() throws Exception {
 		file("b/index.html", "<p>b</p>");
 		mapper("Docs.Architecture.team", "Nested", "b");

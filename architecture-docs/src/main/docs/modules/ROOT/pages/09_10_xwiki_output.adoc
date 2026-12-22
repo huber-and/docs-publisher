@@ -31,6 +31,10 @@ instance only.
   chapter 10 before chapter 2. Pages pinned by other people stay pinned.
 * *A missing home page of the space is created once*, with a list of its child pages, because the
   navigation links to it. An existing one is never changed.
+* *A page that someone is editing is left out.* XWiki locks it and refuses to write to it. All other
+  pages are published, and the run then fails with the names of the locked ones, so that the gap is
+  noticed. A locked home page of the space only causes a warning, because it is not part of the
+  documentation. (Added after 0.4.1, which stopped at the first locked page.)
 * *The login is checked first.* XWiki answers a request with a wrong password as if nobody had
   logged in, with status 200. Without the check, the mistake would only show at the first write.
 

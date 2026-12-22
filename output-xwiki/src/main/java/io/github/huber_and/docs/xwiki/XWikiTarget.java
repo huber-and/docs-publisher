@@ -53,6 +53,9 @@ import lombok.extern.slf4j.Slf4j;
  * navigation. If the space has no home page yet, a simple one is created, which is
  * never changed or deleted afterwards.
  *
+ * XWiki locks a page while someone edits it. Such a page is left out, and the run
+ * fails after everything else has been published.
+ *
  * @author Andreas Huber
  */
 @Slf4j
@@ -129,8 +132,17 @@ public class XWikiTarget implements Target {
 			throw new IllegalStateException("init() must be called before publish()");
 		}
 		final var tree = XWikiPageTree.of(wiki, mapper.getSpace(), mapper.getRoot(), Path.of(mapper.getPath()), pages);
+		final List<XWikiPageRef> locked = new ArrayList<>();
 		for (final XWikiPageTree.Entry entry : tree.entries()) {
-			publishPage(entry);
+			try {
+				publishPage(entry);
+			} catch (final XWikiException e) {
+				if (!e.isLocked()) {
+					throw e;
+				}
+				log.error("Page {} not published: {}", entry.ref(), e.getMessage());
+				locked.add(entry.ref());
+			}
 		}
 		if (!config.isDebug()) {
 			createSpaceHome(XWikiPageRef.ofSpace(wiki, mapper.getSpace()));
@@ -144,6 +156,11 @@ public class XWikiTarget implements Target {
 		}
 		if (!config.isDebug()) {
 			sortNavigation(tree);
+		}
+		if (!locked.isEmpty()) {
+			throw new IOException("Everything is published except for " + locked.size()
+					+ " page(s) that someone is editing, publish again later: "
+					+ locked.stream().map(XWikiPageRef::toString).collect(Collectors.joining(", ")));
 		}
 	}
 
@@ -161,11 +178,12 @@ public class XWikiTarget implements Target {
 				client.putPage(home, home.spaces().getLast(), SPACE_HOME_CONTENT);
 			}
 		} catch (final XWikiException e) {
-			if (e.getStatus() != 401 && e.getStatus() != 403) {
+			// The user may have been granted access to the root page only, and a page that is
+			// locked is just being written by someone else.
+			if (e.getStatus() != 401 && e.getStatus() != 403 && !e.isLocked()) {
 				throw e;
 			}
-			// The user may have been granted access to the root page only.
-			log.warn("Not allowed to read or create the home page {}: {}", home, e.getMessage());
+			log.warn("Home page {} not created: {}", home, e.getMessage());
 		}
 	}
 

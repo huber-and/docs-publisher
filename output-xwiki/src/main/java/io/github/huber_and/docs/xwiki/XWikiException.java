@@ -29,6 +29,9 @@ public class XWikiException extends IOException {
 
 	private static final long serialVersionUID = 1L;
 
+	/** What XWiki answers when the page is locked: 412 Precondition Failed. */
+	static final int LOCKED = 412;
+
 	/** The HTTP status code of the response. */
 	private final int status;
 
@@ -41,5 +44,14 @@ public class XWikiException extends IOException {
 	public XWikiException(final int status, final String message) {
 		super(message);
 		this.status = status;
+	}
+
+	/**
+	 * Tells whether the request failed because someone is editing the page.
+	 *
+	 * @return {@code true} if XWiki refused to write to a locked page
+	 */
+	public boolean isLocked() {
+		return status == LOCKED;
 	}
 }
