@@ -13,6 +13,12 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+    groups:
+      # One pull request for the routine updates; a major version still gets its own.
+      maven-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
     ignore:
       # Stay on Maven 3.9.x: 3.10 scopes server credentials to declared origins,
       # which breaks the Central Portal deploy (HTTP 401) without extra settings.
