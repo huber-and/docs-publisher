@@ -19,6 +19,9 @@
 		<node.version>v24.19.0</node.version>
 		<npm.version>11.17.0</npm.version>
 		<antora.version>3.2.0</antora.version>
+		<!-- Where docs:publish writes to; xwiki.yml overrides both -->
+		<private.wiki.output>confluence</private.wiki.output>
+		<private.wiki.space>DP</private.wiki.space>
 	</properties>
 	<build>
 		<resources>
@@ -75,10 +78,10 @@
 				<configuration>
 					<url>${private.wiki.url}</url>
 					<serverId>${private.wiki.serverId}</serverId>
-					<output>confluence</output>
+					<output>${private.wiki.output}</output>
 					<mappers>
 						<mapper>
-							<space>DP</space>
+							<space>${private.wiki.space}</space>
 							<root>Architecture</root>
 							<path>${project.basedir}/target/docs/docs/main</path>
 						</mapper>

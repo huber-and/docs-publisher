@@ -85,6 +85,12 @@ The shaded CLI jar `docs-cli-<version>-shaded.jar` is attached to the GitHub rel
 | Push on `main` touching `architecture-docs/`, the core, the Antora input, the Confluence output or
   the Maven plugin
 | Builds all modules and publishes this documentation to the Confluence space.
+
+| `xwiki.yml`
+| Push on `main` touching `architecture-docs/`, the core, the Antora input, the XWiki output or
+  the Maven plugin
+| Builds all modules and publishes this documentation to the XWiki space `docs-publisher`. Skipped
+  while the repository variable `XWIKI_URL` is not set.
 |===
 
 The version is assembled from `+${revision}${changelist}+` (CI friendly versions). A release build

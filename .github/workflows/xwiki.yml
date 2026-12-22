@@ -1,0 +1,75 @@
+# Publishes the architecture documentation to the public XWiki demo.
+#
+# The counterpart of confluence.yml: same source, same plugin, other output. A workflow of its
+# own, so that a problem with one wiki never keeps the other from being updated.
+#
+# Required repository configuration:
+#   XWIKI_URL       variable: the wiki including its context path, e.g. https://<host>/xwiki.
+#                   Not confidential. The job is skipped while it is not set.
+#   XWIKI_USERNAME  secret: name of an ordinary XWiki user with edit rights, not an administrator
+#   XWIKI_PASSWORD  secret: password of that user
+#
+# The credentials reach the build through a settings.xml, see confluence.yml for the reason.
+
+name: Publish to XWiki
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'architecture-docs/**'
+      - 'docs-publisher-core/**'
+      - 'input-antora/**'
+      - 'output-xwiki/**'
+      - 'docs-maven-plugin/**'
+      - '.github/workflows/xwiki.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never let two runs write into the same space at once, and never cancel a running
+# publish — an aborted publish leaves the space half updated.
+concurrency:
+  group: xwiki-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: vars.XWIKI_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+          # Writes ~/.m2/settings.xml with a server entry read from the environment.
+          server-id: xwiki
+          server-username: XWIKI_USERNAME
+          server-password: XWIKI_PASSWORD
+
+      # Same build as in confluence.yml, which explains the options.
+      - name: Build modules and generate the site
+        run: >
+          ./mvnw -B clean install
+          -Dgpg.skip=true
+          -Dmaven.javadoc.skip=true
+          -Dmaven.source.skip=true
+
+      # No clean between install and publish — the publish reads the site that the
+      # previous step generated in target/.
+      - name: Publish to XWiki
+        run: >
+          ./mvnw -B -pl architecture-docs docs:publish
+          -Dprivate.wiki.url="$XWIKI_URL"
+          -Dprivate.wiki.serverId=xwiki
+          -Dprivate.wiki.output=xwiki
+          -Dprivate.wiki.space=docs-publisher
+        env:
+          XWIKI_URL: ${{ vars.XWIKI_URL }}
+          XWIKI_USERNAME: ${{ secrets.XWIKI_USERNAME }}
+          XWIKI_PASSWORD: ${{ secrets.XWIKI_PASSWORD }}
