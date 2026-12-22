@@ -81,6 +81,57 @@ class ConfluenceTransformerTest {
 				() -> "Expected language 'java' in storage format: " + result.getContent());
 	}
 
+	/** Transforms a single code block and returns what Confluence gets to see. */
+	private String transformCode(final String codeHtml) {
+		final var page = new Page("Page", Path.of("/tmp/page.html"), null);
+		final var document = Jsoup.parse("<div><pre><code data-lang=\"xml\">" + codeHtml + "</code></pre></div>");
+		document.outputSettings().prettyPrint(false); // as the Antora parser does
+		return transformer.transform(page, document.body()).getContent();
+	}
+
+	@Test
+	void markupInCodeIsNotEscapedInsideCdata() {
+		final var storage = transformCode("&lt;mapper&gt;a &amp;&amp; b&lt;/mapper&gt;");
+
+		assertTrue(storage.contains("<![CDATA[<mapper>a && b</mapper>]]>"), () -> storage);
+	}
+
+	@Test
+	void entityWrittenInCodeStaysAnEntity() {
+		final var storage = transformCode("&amp;lt;b&amp;gt;");
+
+		assertTrue(storage.contains("<![CDATA[&lt;b&gt;]]>"), () -> storage);
+	}
+
+	@Test
+	void htmlInCodeIsNotTouchedByTheCleanup() {
+		final var storage = transformCode("a&lt;br&gt;b&lt;a id=\"x\"&gt;&lt;/a&gt;");
+
+		assertTrue(storage.contains("<![CDATA[a<br>b<a id=\"x\"></a>]]>"), () -> storage);
+	}
+
+	@Test
+	void cdataEndInCodeDoesNotEndTheSection() {
+		final var storage = transformCode("&lt;![CDATA[x]]&gt;&lt;script&gt;");
+
+		assertTrue(storage.contains("<![CDATA[<![CDATA[x]]]]><![CDATA[><script>]]>"), () -> storage);
+	}
+
+	@Test
+	void elementsInCodeAreReducedToTheirText() {
+		final var storage = transformCode(
+				"run <a href=\"https://example.com\">it</a> <span class=\"jira\">KEY-1</span> <b class=\"conum\">(1)</b>");
+
+		assertTrue(storage.contains("<![CDATA[run it KEY-1 (1)]]>"), () -> storage);
+	}
+
+	@Test
+	void indentationAndLineBreaksInCodeAreKept() {
+		final var storage = transformCode("&lt;a&gt;\n    &lt;b/&gt;\n\n&lt;/a&gt;");
+
+		assertTrue(storage.contains("<![CDATA[<a>\n    <b/>\n\n</a>]]>"), () -> storage);
+	}
+
 	@Test
 	void nonNumericWidthIsDropped(@TempDir final Path tmp) throws IOException {
 		final var pageDir = Files.createDirectories(tmp.resolve("space"));

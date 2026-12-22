@@ -19,10 +19,12 @@ import java.nio.file.Files;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
 import org.jsoup.nodes.Element;
+import org.jsoup.parser.Parser;
 
 import io.github.huber_and.docs.Attachment;
 import io.github.huber_and.docs.Page;
@@ -54,6 +56,10 @@ public class ConfluenceTransformer implements Transformer {
 
 	/** Placeholder for CDATA section end. */
 	private static final String CDATA_PLACEHOLDER_END = "</cdata-placeholder>";
+
+	/** A CDATA placeholder with its content, as serialized by jsoup. */
+	private static final Pattern CDATA_PLACEHOLDER_PATTERN = Pattern
+			.compile(CDATA_PLACEHOLDER_START + "(.*?)" + CDATA_PLACEHOLDER_END, Pattern.DOTALL);
 
 	/** Allowed values for the {@code ac:width} attribute on images. */
 	private static final Pattern IMG_WIDTH_PATTERN = Pattern.compile("[0-9]+(px|%)?");
@@ -120,8 +126,9 @@ public class ConfluenceTransformer implements Transformer {
 	 * Transforms page content to Confluence storage format.
 	 *
 	 * Removes the page title, converts admonitions, anchors, links, images and code
-	 * blocks, and sanitizes the content. Code blocks come last because they freeze
-	 * their subtree by serializing it.
+	 * blocks, and sanitizes the content. Code blocks come first because they reduce
+	 * their subtree to plain text: a link or an issue key in code must not become a
+	 * macro, which Confluence would show as markup.
 	 *
 	 * @param page the page being transformed
 	 * @param content the HTML content to transform
@@ -135,12 +142,12 @@ public class ConfluenceTransformer implements Transformer {
 		if (title != null) {
 			title.remove();
 		}
+		transformCodeBlocks(content);
 		transformAdmonitions(content);
 		transformAnchors(content);
 		transformJiraKeys(content);
 		transformLinks(page, content, result);
 		transformImages(page, content, result);
-		transformCodeBlocks(content);
 		result.setContent(sanitizeBody(content));
 		return result;
 	}
@@ -482,7 +489,7 @@ public class ConfluenceTransformer implements Transformer {
 				log.warn("Dropping unknown code language '{}'", rawLanguage);
 			}
 			codeMacro.appendElement("ac:plain-text-body", "ac").appendElement("cdata-placeholder")
-					.appendText(code.html());
+					.appendText(code.wholeText());
 			parent.replaceWith(codeMacro);
 		});
 	}
@@ -505,22 +512,27 @@ public class ConfluenceTransformer implements Transformer {
 	 */
 	private String sanitizeBody(final Element body) {
 		body.forEach(e -> e.removeAttr("class"));
-		var html = body.html().trim();
-		var start = html.indexOf(CDATA_PLACEHOLDER_START);
-		while (start > -1) {
-			final var end = html.indexOf(CDATA_PLACEHOLDER_END, start);
-			if (end > -1) {
-				final var prefix = html.substring(0, start) + CDATA_PLACEHOLDER_START;
-				final var suffix = html.substring(end);
-				final var unescaped = html.substring(start + CDATA_PLACEHOLDER_START.length(), end).replace("&lt;", "<")
-						.replace("&gt;", ">").replace("&amp;", "&");
-				html = prefix + unescaped + suffix;
-			}
-			start = html.indexOf(CDATA_PLACEHOLDER_START, start + 1);
-		}
-		return html.replace("<br>", "<br />").replace("</br>", "<br />").replaceAll("<a([^>]*)></a>", "")
-				.replace(CDATA_PLACEHOLDER_START, "<![CDATA[").replace(CDATA_PLACEHOLDER_END, "]]>")
+		// The clean-up runs while the CDATA content is still escaped, so it cannot change markup in code.
+		final var html = body.html().trim()
+				.replace("<br>", "<br />").replace("</br>", "<br />").replaceAll("<a([^>]*)></a>", "")
 				// workaround for #402
 				.replaceAll("(?m)(ac:name=\"language\">)([\n\r\t ]*)([a-z]+)([\n\r\t ]*)(</ac)", "$1$3$5");
+		return CDATA_PLACEHOLDER_PATTERN.matcher(html)
+				.replaceAll(match -> Matcher.quoteReplacement(toCdata(match.group(1))));
+	}
+
+	/**
+	 * Turns serialized text into a CDATA section.
+	 *
+	 * Entities are not resolved inside CDATA, so the escaping jsoup added has to be
+	 * undone. A {@code ]]>} in the text is split over two sections, because it would
+	 * end the first one early.
+	 *
+	 * @param escaped the text as serialized by jsoup
+	 * @return the CDATA section holding the original text
+	 */
+	private static String toCdata(final String escaped) {
+		final var text = Parser.unescapeEntities(escaped, false);
+		return "<![CDATA[" + text.replace("]]>", "]]]]><![CDATA[>") + "]]>";
 	}
 }
