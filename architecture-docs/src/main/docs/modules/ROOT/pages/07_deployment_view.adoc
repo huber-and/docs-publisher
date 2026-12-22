@@ -102,7 +102,7 @@ deliberately absent, since the plugin routes both snapshots and releases.
 
 == Deployment of the Documentation
 
-The documentation goes to two places, from one source.
+The documentation goes to three places, from one source.
 
 === To GitHub Pages
 
@@ -208,9 +208,14 @@ xref:08_concepts.adoc[].
 
 === To XWiki
 
-The same source goes to XWiki through `output-xwiki`. There is no public instance yet, so the Antora
-site and the Confluence space are the two published copies. For development,
-`output-xwiki/local/compose.yml` starts an XWiki with a database in Docker, reachable from the own
+The same source goes to the space `docs-publisher` of a
+https://huber-and.cloud.xwiki.com/xwiki/bin/view/docs-publisher/Architecture/[public XWiki] through
+`output-xwiki`. `xwiki.yml` runs the same steps as `confluence.yml` and sets the properties
+`private.wiki.output` and `private.wiki.space`, whose defaults in the POM point at Confluence. The
+address is the repository variable `XWIKI_URL`, since it is public and may change; user name and
+password are secrets.
+
+For development, `output-xwiki/local/compose.yml` starts an XWiki with a database in Docker, reachable from the own
 machine only. It reads `DB_PASSWORD` and `SUPERADMIN_PASSWORD` from a file `.env` next to it, which
 is not checked in. The first start installs the standard user interface and takes a few minutes.
 
