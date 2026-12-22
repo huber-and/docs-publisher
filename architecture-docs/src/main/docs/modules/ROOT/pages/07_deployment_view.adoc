@@ -4,7 +4,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 = 7. Deployment View
 
 The system has no server side of its own. It is a build-time tool: it runs wherever Maven or a
-JVM runs, and its only runtime dependency is a reachable wiki — today a Confluence Cloud instance.
+JVM runs, and its only runtime dependency is a reachable wiki — Confluence Cloud or XWiki.
 
 == Infrastructure Level 1
 
@@ -25,7 +25,7 @@ JVM runs, and its only runtime dependency is a reachable wiki — today a Conflu
                    ┌──────────────────────────┐
                    │ Confluence Cloud         │
                    │ *.atlassian.net/wiki     │
-                   │ (XWiki planned)          │
+                   │ or XWiki                 │
                    └──────────────────────────┘
 
   (*) only in the module that generates the Antora site
@@ -50,12 +50,17 @@ JVM runs, and its only runtime dependency is a reachable wiki — today a Conflu
 | Confluence Cloud
 | The target of the `confluence` output. Reached over HTTPS with the credentials of the configured account; the account's
   permissions define what the tool may do.
+
+| XWiki
+| The target of the `xwiki` output, cloud-hosted or self-hosted. The URL includes the context path,
+  usually `/xwiki`. Use HTTPS, because the password is sent with every request.
 |===
 
 == Deployment of the Artifacts
 
-Five artifacts are published to Maven Central under the group `io.github.huber-and.docs`:
-`docs-publisher-core`, `input-antora`, `output-confluence`, `docs-maven-plugin` and `docs-cli`.
+Six artifacts are published to Maven Central under the group `io.github.huber-and.docs`:
+`docs-publisher-core`, `input-antora`, `output-confluence`, `output-xwiki`, `docs-maven-plugin` and
+`docs-cli`.
 The shaded CLI jar `docs-cli-<version>-shaded.jar` is attached to the GitHub release.
 `architecture-docs` is not deployed. Four GitHub Actions workflows drive the deployments:
 
@@ -77,7 +82,8 @@ The shaded CLI jar `docs-cli-<version>-shaded.jar` is attached to the GitHub rel
 | Builds this documentation with Antora and deploys it to GitHub Pages.
 
 | `confluence.yml`
-| Push on `main` touching `architecture-docs/` or any published module
+| Push on `main` touching `architecture-docs/`, the core, the Antora input, the Confluence output or
+  the Maven plugin
 | Builds all modules and publishes this documentation to the Confluence space.
 |===
 
@@ -169,7 +175,7 @@ this publisher needs attachment access, content-property access for its content 
 exactly the operation that needs it, not at connect time.
 ====
 
-The workflow also triggers on changes to the core, the inputs, the outputs and the Maven plugin,
+The workflow also triggers on changes to the core, the Antora input, the Confluence output and the Maven plugin,
 not just on documentation changes: a change to the publisher changes the *result* in Confluence even
 when the source stays the same. Because unchanged pages are skipped by their content hash, such a
 run is cheap — and it doubles as a continuous integration test of the publisher against a real
@@ -194,8 +200,24 @@ Credentials are not part of this configuration. `serverId` names a `<server>` en
 `settings.xml`, and the plugin decrypts its password through Maven's own mechanism — see
 xref:08_concepts.adoc[].
 
-=== To XWiki (planned)
+=== To XWiki
 
-Phase 2 of the demo adds XWiki as a third target for the same source, through `output-xwiki`. The
-instance is not chosen yet — a hosted XWiki in the EU or a self-hosted one are both candidates.
-Until then the Antora site and the Confluence space are the two published copies.
+The same source goes to XWiki through `output-xwiki`. There is no public instance yet, so the Antora
+site and the Confluence space are the two published copies. For development,
+`output-xwiki/local/compose.yml` starts an XWiki with a database in Docker, reachable from the own
+machine only. It reads `DB_PASSWORD` and `SUPERADMIN_PASSWORD` from a file `.env` next to it, which
+is not checked in. The first start installs the standard user interface and takes a few minutes.
+
+[source,bash]
+----
+docker compose -f output-xwiki/local/compose.yml up -d
+
+export XWIKI_USERNAME=superadmin
+export XWIKI_PASSWORD=...
+docs-publisher --output xwiki --url http://localhost:8080/xwiki \
+    --space DP --root Architecture --path architecture-docs/target/docs/docs/main
+----
+
+The result is at `http://localhost:8080/xwiki/bin/view/DP/Architecture/`. For a real wiki, use an
+account of its own with edit rights on the space. To remove orphans that someone else created, it
+needs the right to delete them as well.

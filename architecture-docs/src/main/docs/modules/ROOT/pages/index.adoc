@@ -8,7 +8,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 [role="lead"]
 This is the architecture documentation of *Docs Publisher* — Java libraries, a Maven plugin and a
 command-line tool that publish AsciiDoc documentation, built with Antora, to a wiki. Confluence
-Cloud is the output today; XWiki is planned as the second one.
+Cloud and XWiki are the built-in outputs.
 
 It serves two purposes at once. It documents the system, and it *is* the sample: this very
 documentation is written in AsciiDoc, built into an Antora site, and published to Confluence by
@@ -17,8 +17,8 @@ the tool it describes. What you are reading in Confluence was put there by
 live test of the publishing pipeline.
 
 TIP: Reading this in Confluence? Then the tool works. Reading it on the generated Antora site?
-That is the source the publisher consumes. Same source, every target: once the XWiki output
-exists, this documentation will be published there as well.
+That is the source the publisher consumes. Same source, every target: the XWiki
+output publishes it as well, so far only to a local instance.
 
 NOTE: Docs Publisher grew out of https://github.com/huber-and/atlassian-tools[atlassian-tools] and
 was moved into its own repository in 0.4.0 — see xref:09_09_separate_docs_publisher.adoc[ADR-9].

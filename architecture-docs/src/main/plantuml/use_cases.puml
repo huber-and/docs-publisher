@@ -12,7 +12,7 @@ rectangle "Docs Publisher System" {
   usecase "Configure Publisher" as UC1
   usecase "Parse Documentation" as UC2
   usecase "Transform Content" as UC3
-  usecase "Connect to the Wiki\n(Confluence; XWiki planned)" as UC4
+  usecase "Connect to the Wiki\n(Confluence or XWiki)" as UC4
   usecase "Create Pages" as UC5
   usecase "Update Pages" as UC6
   usecase "Upload Attachments" as UC7
@@ -29,7 +29,7 @@ User --> UC1: Provides config\n(URL, credentials, mappers)
 User --> UC13: Provides own\nParser implementation
 UC13 ..> UC2: Replaces the\nbuilt-in Antora parser
 User --> UC14: Provides own\nTarget implementation
-UC14 ..> UC4: Replaces the\nbuilt-in Confluence output
+UC14 ..> UC4: Replaces the\nbuilt-in outputs
 UC1 --> UC8: Triggers
 
 UC8 --> UC2: Extract pages

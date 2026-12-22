@@ -5,8 +5,8 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 Docs Publisher closes the gap between two worlds that most organisations run in parallel:
 documentation is *written* as code — AsciiDoc in Git, reviewed in pull requests, built by CI —
-but it is *read* in a wiki, because that is where the rest of the company looks. Today that wiki is
-Confluence; XWiki, the open-source wiki of the openDesk suite, is planned as the second output.
+but it is *read* in a wiki, because that is where the rest of the company looks. That wiki is
+Confluence, or XWiki, the open-source wiki of the openDesk suite.
 
 Maintaining both by hand means the wiki copy is outdated the moment it is created. This system
 makes the wiki space a build artifact: generated from the same source, republished on every
@@ -20,7 +20,7 @@ can go to more than one wiki.
 | ID | Requirement | Priority
 
 | R1
-| Publish an Antora-generated HTML site into a wiki space — today a Confluence space —
+| Publish an Antora-generated HTML site into a wiki space — in Confluence or XWiki —
   preserving the navigation hierarchy as a page tree.
 | must
 
@@ -55,7 +55,7 @@ can go to more than one wiki.
 | could
 
 | R9
-| Allow a different target wiki than Confluence by adding an output — XWiki first — without
+| Allow a different target wiki than Confluence by adding an output — XWiki is the first — without
   changing the core or the adapters.
 | should
 |===
@@ -117,7 +117,7 @@ is the fastest way to get the tool banned by a wiki admin.
   configurable from `pom.xml` without code.
 
 | Wiki administrator
-| Owns the target instance — Confluence today, XWiki planned
+| Owns the target instance — Confluence or XWiki
 | No surprise deletions, no version spam, no credentials in logs, and API usage that stays
   within the documented API contract of the wiki, e.g. Confluence Cloud REST v2.
 

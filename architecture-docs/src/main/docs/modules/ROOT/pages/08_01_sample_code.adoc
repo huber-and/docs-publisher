@@ -43,8 +43,8 @@ the cheapest way to find out whether the root page is scoped the way you think i
 
 NOTE: Coming from atlassian-tools? The plugin was `io.github.huber-and.atlassian:atlassian-maven-plugin`
 with the goal `atlassian:publish`. Change the coordinates and the goal, rename `<spaceKey>` to
-`<space>` (the old name still works, deprecated), and replace `atlassian.*` properties with
-`docs.*`. See xref:09_09_separate_docs_publisher.adoc[ADR-9].
+`<space>` (the old name still works, deprecated), and replace `+atlassian.*+` properties with
+`+docs.*+`. See xref:09_09_separate_docs_publisher.adoc[ADR-9].
 
 == Publishing from the command line
 
@@ -59,6 +59,18 @@ export CONFLUENCE_API_TOKEN=...
 docs-publisher --url https://your-domain.atlassian.net/wiki \
     --space DOCS --root Architecture --path target/docs/docs/main \
     --output confluence --option jira.url=https://your-domain.atlassian.net
+----
+
+To publish the same site to XWiki, only the output, the URL and the credentials change. The space is
+the page at the top of the page tree and is created if it does not exist:
+
+[source,bash]
+----
+export XWIKI_USERNAME=publisher
+export XWIKI_PASSWORD=...
+
+docs-publisher --output xwiki --url https://wiki.example.com/xwiki \
+    --space DOCS --root Architecture --path target/docs/docs/main
 ----
 
 Several mappers go into a YAML file, passed with `--config docs-publisher.yaml`:
@@ -84,7 +96,8 @@ mappers:
 == Publishing from plain Java
 
 `docs-publisher-core` has no Maven dependency, so it works from any JVM application. Put
-`input-antora` and `output-confluence` on the classpath as well; they are found by name:
+`input-antora` and `output-confluence` (or `output-xwiki`) on the classpath as well; they are found by
+name:
 
 [source,java]
 ----

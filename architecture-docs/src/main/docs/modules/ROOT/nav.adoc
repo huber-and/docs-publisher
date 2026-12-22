@@ -17,6 +17,7 @@
 ** xref:09_07_three_artifacts.adoc[]
 ** xref:09_08_standalone_cli.adoc[]
 ** xref:09_09_separate_docs_publisher.adoc[]
+** xref:09_10_xwiki_output.adoc[]
 * xref:10_quality_requirements.adoc[]
 * xref:11_technical_risks.adoc[]
 * xref:12_glossary.adoc[]

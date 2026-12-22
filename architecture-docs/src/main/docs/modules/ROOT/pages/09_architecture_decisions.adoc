@@ -15,3 +15,4 @@ decision can be read — and linked to — on its own.
 * xref:09_07_three_artifacts.adoc[ADR-7: Split into three artifacts]
 * xref:09_08_standalone_cli.adoc[ADR-8: Standalone CLI as a thin adapter, not a rewrite]
 * xref:09_09_separate_docs_publisher.adoc[ADR-9: Separate docs-publisher project with pluggable input and output]
+* xref:09_10_xwiki_output.adoc[ADR-10: XWiki output with wiki syntax, file-name addresses and content comparison]

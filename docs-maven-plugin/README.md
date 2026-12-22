@@ -13,11 +13,11 @@ The **Docs Publisher Maven Plugin** integrates wiki page publishing directly int
 
 ## Features
 
-- **Automated Publishing:** Publish documentation to Confluence as part of your build.
-- **Flexible Mapping:** Map different local paths to specific Confluence spaces using `mappers`.
+- **Automated Publishing:** Publish documentation to Confluence or XWiki as part of your build.
+- **Flexible Mapping:** Map different local paths to specific wiki spaces using `mappers`.
 - **Secure Authentication:** Supports credential management via Maven `settings.xml` or direct configuration.
-- **Orphan Cleanup:** Optionally move Confluence pages that no longer exist locally to the trash.
-- **Pluggable Input and Output:** Select the input (default `antora`) and output (default `confluence`) by name, or add your own as a plugin dependency.
+- **Orphan Cleanup:** Optionally move wiki pages that no longer exist locally to the trash.
+- **Pluggable Input and Output:** Select the input (default `antora`) and output (`confluence` by default, or `xwiki`) by name, or add your own as a plugin dependency.
 
 ## Requirements
 
@@ -77,9 +77,9 @@ The main goal of this plugin is `docs:publish`. It reads the configured local do
 | `serverId` | `String` | No | `serverId` | ID of the `<server>` entry in `settings.xml` to read credentials from. Defaults to the host part of `url`. |
 | `skip` | `boolean` | No | `docs.skip` | If `true`, the goal does nothing. Defaults to `false`. |
 | `input` | `String` | No | `docs.input` | Name of the input that reads the local content. Defaults to `antora`. |
-| `output` | `String` | No | `docs.output` | Name of the output the content is published to. Defaults to `confluence`. |
+| `output` | `String` | No | `docs.output` | Name of the output the content is published to: `confluence` (default) or `xwiki`. |
 | `parserClass` | `String` | No | `docs.parserClass` | Fully qualified class name of a parser that is not registered as an input. Takes precedence over `input`. The former `io.github.huber_and.atlassian.wiki.parser.AntoraParser` is mapped to input `antora`. |
-| `options` | `Map<String,String>` | No | – | Input- and output-specific options, e.g. `<jira.url>` for the Confluence output. The dedicated `jira*` parameters below take precedence. |
+| `options` | `Map<String,String>` | No | – | Input- and output-specific options, e.g. `<jira.url>` for the Confluence output or `<xwiki.wiki>` (name of the wiki, default `xwiki`) for the XWiki output. The dedicated `jira*` parameters below take precedence. |
 | `jiraUrl` | `String` | No | `docs.jiraUrl` | Jira base URL, e.g. `https://example.atlassian.net`. Required for `jiraRendering=LINK` and `jiraDetectLinks`. |
 | `jiraRendering` | `String` | No | `docs.jiraRendering` | How Jira issue keys (`span.jira`) are rendered: `MACRO` (Jira macro with key and status, default), `LINK` (plain link to `<jiraUrl>/browse/KEY`) or `NONE` (unchanged). |
 | `jiraDetectLinks` | `boolean` | No | `docs.jiraDetectLinks` | Also treat links to `<jiraUrl>/browse/KEY` whose text is the key itself as issue keys. Links with their own text stay links. Default `false`. |
@@ -92,10 +92,10 @@ Each `mapper` element inside `mappers` supports:
 
 | Option | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `space` | `String` | **Yes** | The space where pages will be published (Confluence: the space key). `spaceKey` is accepted as the former name. |
+| `space` | `String` | **Yes** | The space where pages will be published (Confluence: the space key; XWiki: the space, with dots between nested ones). `spaceKey` is accepted as the former name. |
 | `path` | `String` | **Yes** | The path to the local directory containing the content to publish. |
 | `root` | `String` | No | Title of an existing page in the space to publish the content under. |
-| `deleteOrphans` | `boolean` | No | If `true` (the default), pages below `root` that no longer exist locally are moved to the Confluence trash. If `false`, they are only reported in the build log, which lets you preview the effect first. Requires `root` to be set — without it the scope would be the whole space. |
+| `deleteOrphans` | `boolean` | No | If `true` (the default), pages below `root` that no longer exist locally are moved to the trash (XWiki: recycle bin). If `false`, they are only reported in the build log, which lets you preview the effect first. Requires `root` to be set — without it the scope would be the whole space. |
 
 ### Custom Input, Output or Parser
 
@@ -138,7 +138,7 @@ You can provide credentials in two ways:
 
 ### 1. Maven Settings (Recommended)
 
-Configure your credentials in your `~/.m2/settings.xml`. The `<id>` of the server must match the **host** part of the Confluence URL configured in the plugin.
+Configure your credentials in your `~/.m2/settings.xml`. The `<id>` of the server must match the **host** part of the wiki URL configured in the plugin.
 
 **Example `settings.xml`:**
 

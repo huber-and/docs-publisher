@@ -31,6 +31,10 @@ then walk the page tree recursively. Per page: load the content, transform it (r
 the way), write the body, set page properties, upload attachments, recurse into children.
 Afterwards the orphan check runs.
 
+The XWiki output has no space to look up and no page ids: it knows the address of every page from
+`init`, writes the pages one after the other, creates a missing home page of the space, runs the
+orphan check, and finally sets the order of the pages.
+
 NOTE: The ordering is not an optimisation, it is a correctness requirement. Publishing mapper by
 mapper in one pass would make cross-space links unresolvable in whichever space happens to be
 processed first.
@@ -46,6 +50,9 @@ Confluence output:
   page history.
 . Attachments are compared the same way through the hash in their upload comment
   (`sha256:…`).
+
+The XWiki output reads the page and compares title and content directly, and attachments by size and
+SHA-256.
 
 The page is still marked as *touched*, which matters for the next scenario.
 
@@ -71,6 +78,11 @@ no longer exists locally.
 
 The result list is ordered deepest first, so trashing a page never orphans its own children
 mid-run.
+
+The XWiki output subtracts the addresses it publishes from the pages below the root page. Pages of
+other mappers and the home pages of their spaces are left alone. Deleting a page there does not
+delete the pages below it, so each orphan is moved to the recycle bin on its own. If the account may
+not delete one, because someone else created it, the run logs an error and continues.
 
 IMPORTANT: Without a configured `root`, orphan detection is skipped entirely and logged as such.
 The scope would otherwise be the whole space — including pages that have nothing to do with this

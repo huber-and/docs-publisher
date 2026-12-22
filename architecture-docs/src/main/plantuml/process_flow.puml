@@ -42,7 +42,8 @@ partition "Phase 1: parse" {
 
 :Initialize Target
   target.init(config, parser, resolver)
-  (Confluence: create transformer and client);
+  (Confluence: create transformer and client,
+  XWiki: also assign page addresses, check login);
 
 partition "Phase 2: publish (Confluence output)" {
   :For each configured Space Mapper:

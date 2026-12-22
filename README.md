@@ -6,11 +6,10 @@
 [![Java](https://img.shields.io/badge/Java-21%2B-orange)](https://adoptium.net/)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/huber-and/docs-publisher/badge)](https://scorecard.dev/viewer/?uri=github.com/huber-and/docs-publisher)
 
-Publishes documentation written in AsciiDoc and built with Antora to a wiki — Confluence today,
-with XWiki (the open-source EU alternative that openDesk uses as its wiki) planned as the next
-target. Inputs and outputs are pluggable: a library, a Maven plugin and a standalone CLI share the
+Publishes documentation written in AsciiDoc and built with Antora to a wiki — Confluence
+or XWiki, the open-source EU alternative that openDesk uses as its wiki. Inputs and outputs are pluggable: a library, a Maven plugin and a standalone CLI share the
 same publisher, which reads the local content with an *input* (`antora`) and writes it with an
-*output* (`confluence`), each selected by name and extensible with your own implementations.
+*output* (`confluence` or `xwiki`), each selected by name and extensible with your own implementations.
 
 ## Same source, both targets
 
@@ -23,7 +22,8 @@ places by the tools in this repository. Chapter 5 in both, side by side:
 | **[Open the site →](https://huber-and.github.io/docs-publisher)** | **[Open it in Confluence →](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture)** |
 
 Navigation becomes a page tree, the diagram becomes an attachment, internal links keep working —
-and pages whose content has not changed are left untouched, so the page history stays readable.
+and pages whose content has not changed are left untouched, so the page history stays readable. The same source also publishes to XWiki, see
+[Publishing to XWiki](#publishing-to-xwiki); there is no public XWiki instance to look at yet.
 
 ### Writing the documentation
 
@@ -88,7 +88,16 @@ Transforms the pages into Confluence Storage Format and publishes them.
   - Talks to Confluence through [`wiki-client`](https://github.com/huber-and/atlassian-tools/tree/main/wiki-client)
     (`io.github.huber-and.atlassian:wiki-client`), an external dependency from atlassian-tools.
 
-### 4. `docs-maven-plugin`
+### 4. `output-xwiki`
+**XWiki output** (`xwiki`)
+Converts the pages into XWiki's own syntax (`xwiki/2.1`) and publishes them over the XWiki REST API.
+- **Features**:
+  - Pages are addressed by file name, so a changed title keeps the address and the history.
+  - Keeps the order of the navigation, which XWiki would otherwise sort by title.
+  - Admonitions, code blocks, links and images become native macros, references and attachments.
+  - Skips unchanged pages and attachments; moves orphaned pages to the recycle bin.
+
+### 5. `docs-maven-plugin`
 **Maven Integration**
 A Maven plugin that brings the publisher directly into your build lifecycle.
 - **Goal**: `docs:publish`
@@ -98,7 +107,7 @@ A Maven plugin that brings the publisher directly into your build lifecycle.
   - Secure credential management via Maven `settings.xml`.
 - See [`docs-maven-plugin/README.md`](docs-maven-plugin/README.md).
 
-### 5. `docs-cli`
+### 6. `docs-cli`
 **Standalone CLI**
 A dependency-free command-line tool for publishing documentation outside Maven — for Gradle
 projects, plain scripts, and non-Maven CI pipelines. A thin wrapper around the publisher: no
@@ -111,7 +120,7 @@ functionality lives here that isn't already in the library modules.
   - Inputs, outputs and parsers from additional jars via `--plugin-dir`.
 - See [`docs-cli/README.md`](docs-cli/README.md) for the full option reference.
 
-### 6. `architecture-docs`
+### 7. `architecture-docs`
 **Architecture Documentation** — 📖 [read the site](https://huber-and.github.io/docs-publisher) · 🔗 [see it published in Confluence](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture)
 The architecture documentation of this project, written in AsciiDoc following the
 [arc42](https://arc42.org/) template, built into an Antora site and published to Confluence by
@@ -181,17 +190,42 @@ Configure the plugin in your `pom.xml`:
 
 | Element | Default | Description |
 |---|---|---|
-| `space` | — | The space to publish into (Confluence: the space key). Required. `spaceKey` is accepted as the former name. |
+| `space` | — | The space to publish into (Confluence: the space key; XWiki: the space, with dots between nested ones). Required. `spaceKey` is accepted as the former name. |
 | `path` | — | Local directory containing the generated site. Required. |
 | `root` | — | Title of the page all content is created under. Without it, pages are created at space level. |
-| `deleteOrphans` | `true` | Move pages below `root` that no longer exist locally to the Confluence trash. |
+| `deleteOrphans` | `true` | Move pages below `root` that no longer exist locally to the trash (XWiki: recycle bin). |
 
 `deleteOrphans` is what keeps the space in sync when a page is deleted or renamed — without it, the previous page
 stays behind. It only takes effect when `root` is set, because otherwise the scope would be the entire space.
 Setting it to `false` does not disable the check: orphans are still reported in the build log as
 `Would move to trash: …`, so you can preview exactly what enabling it would remove.
 
-Pages are deleted into the trash, never purged, so anything removed by mistake can be restored in Confluence.
+Pages are deleted into the trash, never purged, so anything removed by mistake can be restored in the wiki.
+
+#### Publishing to XWiki
+
+Select the output `xwiki` and point `url` at the wiki, including its context path (usually `/xwiki`):
+
+```xml
+<configuration>
+    <output>xwiki</output>
+    <url>https://wiki.example.com/xwiki</url>
+    <mappers>
+        <mapper>
+            <space>DOCS</space>
+            <root>Architecture</root>
+            <path>src/docs/site</path>
+        </mapper>
+    </mappers>
+</configuration>
+```
+
+`space` is the page at the top of the page tree and is created if it does not exist. In an installation with several
+wikis, the option `xwiki.wiki` names the one to publish to. The account needs edit rights on the space. Developed and
+tested against XWiki 18.10.1; keeping the page order needs 16.4.7, 16.10.5, 17.2 or later. Known differences to the
+source: NOTE and TIP look alike, as do WARNING and CAUTION, collapsible blocks are always open, and nested ordered
+lists count 1, 2, 3. The reasoning is in
+[ADR-10](architecture-docs/src/main/docs/modules/ROOT/pages/09_10_xwiki_output.adoc).
 
 #### Skipping the publish
 

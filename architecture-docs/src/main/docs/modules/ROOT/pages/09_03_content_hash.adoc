@@ -16,4 +16,5 @@ comment, prefixed `sha256:`.
 *Consequences*: Unchanged pages produce no new version, no notification and no history entry.
 The state lives in Confluence, so it survives a fresh checkout and works across machines and CI
 runners. Cost: one extra property read per page, and the property is visible to anyone inspecting
-the page.
+the page. The decision covers the Confluence output only; XWiki needs no hash, see
+xref:09_10_xwiki_output.adoc[ADR-10].

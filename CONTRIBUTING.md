@@ -13,13 +13,14 @@ Requirements: **JDK 21** and **Maven 3.9.2** or later (the Maven floor comes fro
 tooling, not from the code). Node and Antora are downloaded into the build by
 `frontend-maven-plugin` where they are needed — no global installation required.
 
-The reactor has six modules, in dependency order:
+The reactor has seven modules, in dependency order:
 
 | Module | What it knows about |
 | :--- | :--- |
 | `docs-publisher-core` | the page tree and the publishing workflow, nothing about a particular source format, wiki or Maven |
 | `input-antora` | the structure of a generated Antora site, nothing about the wiki |
 | `output-confluence` | Confluence: the storage format and, through `wiki-client`, the HTTP API |
+| `output-xwiki` | XWiki: the `xwiki/2.1` syntax and the REST API |
 | `docs-maven-plugin` | Maven parameters, `settings.xml`, the build lifecycle |
 | `docs-cli` | argv parsing and credential resolution, nothing about Maven or the parser internals |
 | `architecture-docs` | neither — it is the documentation and the end-to-end example |
@@ -30,19 +31,22 @@ an ordinary dependency of `output-confluence`.
 
 Please keep that separation: no Maven type may leak into the library modules, because that is what
 keeps them usable outside a Maven build — the CLI module is the direct proof, depending on nothing
-but the core, the input and the output. Likewise nothing Confluence-specific belongs in
-`docs-publisher-core`: it goes into `output-confluence`, reachable through the `Target` interface
-and the free-form `options`, so that a second output such as XWiki can be added beside it.
+but the core, the input and the outputs. Likewise nothing specific to one wiki belongs in
+`docs-publisher-core`: it goes into `output-confluence` or `output-xwiki`, reachable through the
+`Target` interface and the free-form `options`.
 
 ## Tests
 
 New functionality gets a test in the same pull request — a feature without one is not considered done. `parserClass`, `deleteOrphans` and the link resolver each landed with tests covering the new behaviour; that is the standard to match, not a discussion point.
 
-`./mvnw test` runs the full suite. It needs no network and no Confluence instance.
+`./mvnw test` runs the full suite. It needs no network and no wiki.
 
-Tests whose name ends in `TestLocal` are integration tests against a live Confluence instance or a
+Tests whose name ends in `TestLocal` are integration tests against a live wiki or a
 locally built Antora site. They are excluded from the repository via `.gitignore` and never run in
 CI. If you write one, expect it to stay on your machine.
+
+For XWiki, `output-xwiki/local/compose.yml` starts an instance in Docker. Create a file `.env` next to
+it with `DB_PASSWORD` and `SUPERADMIN_PASSWORD` first; it is git-ignored.
 
 There is a known gap: `updatePages` and `syncPageStructure` in `ConfluenceClient` have no covering
 unit test. CI publishes this project's own documentation to a real space on every relevant push,

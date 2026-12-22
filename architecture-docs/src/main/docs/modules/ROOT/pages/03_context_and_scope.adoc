@@ -18,12 +18,12 @@ ifndef::imagesdir[:imagesdir: ../images]
    └────────┬─────────┘          input: antora   └──────────────────┘
             │
             │ output: confluence (REST v2 + v1 for attachments)
-            │ output: xwiki      (planned, REST)
+            │ output: xwiki      (REST)
             ▼
    ┌──────────────────┐        reads             ┌──────────────────┐
    │  Wiki space      │ ───────────────────────► │  Documentation   │
    │  Confluence Cloud│                          │     reader       │
-   │  (XWiki planned) │                          └──────────────────┘
+   │  or XWiki        │                          └──────────────────┘
    └──────────────────┘
 ....
 
@@ -44,9 +44,9 @@ ifndef::imagesdir[:imagesdir: ../images]
 | Existing pages, page properties, attachments and space metadata.
 | Created, updated and trashed pages; uploaded attachments; page properties.
 
-| XWiki (output `xwiki`, planned)
-| Existing pages and attachments of the target space.
-| Created, updated and removed pages; uploaded attachments.
+| XWiki (output `xwiki`)
+| Existing pages, attachments and pinned child pages of the target space.
+| Created, updated and removed pages; uploaded attachments; the order of the pages.
 
 | Documentation reader
 | —
@@ -73,9 +73,10 @@ ifndef::imagesdir[:imagesdir: ../images]
 | `+PUT /rest/api/content/{id}/child/attachment+` — the only way to create an attachment.
   Requires the header `X-Atlassian-Token: nocheck`.
 
-| XWiki REST API (output `xwiki`, planned)
-| HTTPS
-| Not implemented yet; the instance and hosting are not chosen.
+| XWiki REST API (output `xwiki`)
+| HTTPS, JSON
+| Pages, attachments, spaces and pinned child pages. Called with the HTTP client of the JDK, no
+  generated client and no further dependency.
 
 | `wiki-client` (Maven Central)
 | Java library

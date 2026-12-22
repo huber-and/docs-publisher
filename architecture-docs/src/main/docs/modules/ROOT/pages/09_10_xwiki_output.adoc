@@ -1,0 +1,61 @@
+ifndef::imagesdir[:imagesdir: ../images]
+
+[[adr-10]]
+= 9.10 ADR-10: XWiki output with wiki syntax, file-name addresses and content comparison
+
+*Status*: accepted (0.4.0)
+
+*Context*: XWiki is the second output (xref:09_09_separate_docs_publisher.adoc[ADR-9]). It differs
+from Confluence in ways that matter to a publisher: a page has a hierarchical address instead of an
+id and a title that is unique per space, a space is nothing but a page with pages below it, and the
+page source is wiki markup by default. How XWiki behaves was tried out against a local XWiki 18.10.1 before
+anything was decided; other versions were not tested, and the sample is published to such a local
+instance only.
+
+*Decision*:
+
+* *Pages are written in `xwiki/2.1`*, not as HTML. The pages stay editable in the wiki's own
+  editor, and admonitions, code blocks and links become native macros and references. All text is
+  escaped, and no HTML from the source is passed through.
+* *A page is addressed by its file name*, nested like the navigation:
+  `DP.Architecture.09_architecture_decisions.WebHome`. A changed title keeps the address, the page
+  history and all links from outside. Only the root page is named after its title, because that is
+  what the configuration names.
+* *Changes are found by comparing title and content* with what the wiki returns. XWiki stores the
+  source byte for byte, so the hash that Confluence needs (xref:09_03_content_hash.adoc[ADR-3]) has
+  no purpose here. Attachments are compared by size, then by the SHA-256 of the downloaded file.
+* *Pages are written with enforced required rights.* Otherwise XWiki runs Velocity code in a title
+  or content with the rights of the publishing account, so a title such as `$doc.fullName` would be
+  executed instead of shown.
+* *The order of the navigation is kept by pinning child pages.* XWiki sorts by title, which puts
+  chapter 10 before chapter 2. Pages pinned by other people stay pinned.
+* *A missing home page of the space is created once*, with a list of its child pages, because the
+  navigation links to it. An existing one is never changed.
+* *The login is checked first.* XWiki answers a request with a wrong password as if nobody had
+  logged in, with status 200. Without the check, the mistake would only show at the first write.
+
+The safeguards of xref:09_05_orphan_deletion.adoc[ADR-5] apply unchanged: orphans are searched
+below the root page only and go to the recycle bin. In addition, only `WebHome` pages are
+considered, so `WebPreferences`, which holds the access rights of a space, is never deleted.
+
+*Alternatives considered*:
+
+Publish HTML, as an `html` macro or with an HTML syntax:: Much less code, but the pages are foreign
+  bodies in the wiki: admonitions stay plain boxes, and internal links are not known to XWiki, so
+  it cannot follow a renamed page.
+Name pages after their title, as in Confluence:: Nicer addresses, but every correction of a title
+  creates a new page and breaks links from outside.
+Store a content hash in an object of the page:: The same mechanism for both outputs, but it adds a
+  second write per page to answer a question XWiki already answers.
+
+*Consequences*: The `Target` SPI carries a second wiki. The core needed one addition,
+`LinkResolver.sources()`, because this output has to know the addresses of all pages before it
+writes the first one. Two pages with the same title in one space do not collide here, and a user
+who edits a page in the wiki loses the edit at the next run, even if the source did not change.
+
+Costs: renaming a file moves the page, so the old address ends in the recycle bin. The transformer
+is a complete converter from HTML to wiki syntax, not a set of corrections as for Confluence.
+Some formatting is lost: NOTE and TIP look alike, as do WARNING and CAUTION, collapsible
+blocks are always open, and nested ordered lists count 1, 2, 3 instead of a, b, c. The REST
+resource for pinning is marked unstable by XWiki and exists since 16.4.7, 16.10.5 and 17.2; where
+it is missing, the run logs a warning and the pages are sorted by title.

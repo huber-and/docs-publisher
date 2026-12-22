@@ -7,8 +7,8 @@
 holds the format-neutral part — the page tree, the configuration, the publishing workflow and the
 link resolver — and two extension points: an *input* (`Parser`) reads the local content, an
 *output* (`Target`) writes it to the wiki. The built-in ones live in their own modules:
-[`input-antora`](../input-antora) (input `antora`) and [`output-confluence`](../output-confluence)
-(output `confluence`).
+[`input-antora`](../input-antora) (input `antora`), [`output-confluence`](../output-confluence)
+(output `confluence`) and [`output-xwiki`](../output-xwiki) (output `xwiki`).
 
 > **Live example:** this library publishes its own project's architecture documentation.
 > Compare the [generated Antora site](https://huber-and.github.io/docs-publisher) with the
@@ -20,6 +20,7 @@ link resolver — and two extension points: an *input* (`Parser`) reads the loca
 - **Pluggable Input and Output:** inputs and outputs are selected by name and discovered via `java.util.ServiceLoader`; add your own by putting a jar on the classpath.
 - **Antora Support:** the `antora` input (`input-antora`) handles Antora-generated content structures.
 - **Confluence Support:** the `confluence` output (`output-confluence`) transforms the content into the Confluence Storage Format, including internal links, attachments, admonitions and Jira issue keys (`<span class="jira">KEY-1</span>`, and optionally links to Jira issues, become the Jira issue macro showing key and status, or a plain link).
+- **XWiki Support:** the `xwiki` output (`output-xwiki`) converts the content into `xwiki/2.1` and publishes it over the XWiki REST API.
 - **Multi-Space Mapping:** Configure multiple mappings to publish different documentation sets to different spaces.
 - **Hierarchy Preservation:** Maintains the page hierarchy from your local documentation when publishing.
 - **Cross-Space Links:** all mappers are parsed before anything is published, so links between spaces resolve.
@@ -95,7 +96,7 @@ public class DocPublisher {
 ```
 
 `new Publisher(config)` already resolves the input and output, so a misspelled name fails right
-there, e.g. `No target named 'xwiki' found; available: [confluence]`.
+there, e.g. `No target named 'my-wiki' found; available: [confluence, xwiki]`.
 
 ### Configuration Options
 
@@ -119,11 +120,17 @@ there, e.g. `No target named 'xwiki' found; available: [confluence]`.
 | `jira.rendering` | How Jira issue keys are rendered: `macro` (Jira macro with key and status, default), `link` (plain link to `<jira.url>/browse/KEY`) or `none` (unchanged). |
 | `jira.detectLinks` | `true` to also treat links to `<jira.url>/browse/KEY` whose text is the key itself as issue keys. Links with their own text stay links. Default `false`. |
 
+#### Options of the XWiki output
+
+| Option | Description |
+| :--- | :--- |
+| `xwiki.wiki` | Name of the wiki in an installation with several. Default `xwiki`, the main wiki. |
+
 ### Mapper Options
 
 | Option | Type | Description |
 | :--- | :--- | :--- |
-| `space` | `String` | **Required.** The space to publish to (Confluence: the space key). `spaceKey` is accepted as the former name. |
+| `space` | `String` | **Required.** The space to publish to (Confluence: the space key; XWiki: the space, with dots between nested ones). `spaceKey` is accepted as the former name. |
 | `path` | `String` | **Required.** Local filesystem path to the documentation root. |
 | `root` | `String` | Optional. The title of a root page in the space to publish under. |
 | `deleteOrphans` | `boolean` | Defaults to `true`: pages below `root` that no longer exist locally are moved to the trash. With `false` they are only reported in the log. Requires `root`. |
@@ -167,8 +174,8 @@ input, with a warning.
 
 - **Parser (input):** Reads local files and constructs a page hierarchy. `AntoraParser` (`input-antora`) is the built-in implementation, selected via `input` or `parserClass`.
 - **LinkResolver:** Builds an index over the page trees of all mappers so internal and cross-space links can be resolved by title and space.
-- **Target (output):** Publishes the page tree of each mapper. `ConfluenceTarget` (`output-confluence`) is the built-in implementation, selected via `output`.
-- **Transformer:** Converts HTML content into the wiki's format (`ConfluenceTransformer` for Confluence Storage Format).
+- **Target (output):** Publishes the page tree of each mapper. `ConfluenceTarget` (`output-confluence`) and `XWikiTarget` (`output-xwiki`) are the built-in implementations, selected via `output`.
+- **Transformer:** Converts HTML content into the wiki's format (`ConfluenceTransformer` for Confluence Storage Format, `XWikiTransformer` for `xwiki/2.1`).
 
 ## License
 

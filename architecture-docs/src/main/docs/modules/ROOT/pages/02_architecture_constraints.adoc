@@ -6,7 +6,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 == Technical Constraints
 
 TC1, TC2 and TC6 apply to the whole system. TC3 to TC5 are constraints of the Confluence output
-(`output-confluence`); a future XWiki output brings its own.
+(`output-confluence`), TC7 and TC8 of the XWiki output (`output-xwiki`).
 
 [options="header",cols="1,2,3"]
 |===
@@ -43,6 +43,16 @@ TC1, TC2 and TC6 apply to the whole system. TC3 to TC5 are constraints of the Co
 | Antora 3.1 output structure
 | The Antora input (`input-antora`) reads the generated `index.html` and its navigation panel. The HTML structure of
   the Antora default UI is an implicit contract.
+
+| TC7
+| XWiki REST API
+| Needs a reachable XWiki with its standard REST API. Developed and tested against 18.10.1 only.
+  Keeping the page order needs 16.4.7, 16.10.5, 17.2 or later.
+
+| TC8
+| `xwiki/2.1` has no escape inside macros
+| A code block that contains the end tag of a macro cannot be written as a code macro and is shown
+  as plain preformatted text instead.
 |===
 
 == Organisational and Legal Constraints

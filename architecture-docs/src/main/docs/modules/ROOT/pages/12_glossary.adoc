@@ -26,7 +26,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 | Content hash
 | SHA-256 over the transformed page body, stored by the Confluence output as the page property
   `page-content-hash`. The
-  basis of change detection — see xref:08_concepts.adoc[].
+  basis of its change detection — see xref:08_concepts.adoc[].
 
 | Cross-space link
 | A link whose target lives in a different space than the page containing it. Marked
@@ -53,7 +53,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Output / Target
 | The wiki side of the pipeline: a `Target` implementation, selected by name via `output`.
-  Built in: `confluence`; planned: `xwiki`.
+  Built in: `confluence` and `xwiki`.
 
 | Page property
 | Key/value data Confluence stores alongside a page. Used here for the content hash.
@@ -69,7 +69,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Space
 | The area of a wiki a mapper publishes into, named by its identifier — in Confluence the space
-  key, e.g. `DOCS`. Together with the page title it identifies a page for linking. Configured as
+  key, e.g. `DOCS`, in XWiki the page at the top of a page tree, with dots between nested ones. Configured as
   `space`; `spaceKey` is the deprecated pre-0.4.0 name.
 
 | Touched page
@@ -78,11 +78,15 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Transformer
 | Converts an HTML fragment into the wiki's format, resolving links and collecting
-  attachments. `ConfluenceTransformer` is the implementation in the Confluence output.
+  attachments. `ConfluenceTransformer` and `XWikiTransformer` are the implementations.
 
 | XWiki
-| Open-source wiki with a REST API, also the wiki of the openDesk suite. The planned second
-  output.
+| Open-source wiki with a REST API, also the wiki of the openDesk suite. Target
+  of the output `xwiki`.
+
+| `WebHome`
+| The name of the page that stands for a space in XWiki. Every page that can have pages below it is
+  the `WebHome` of a space of its own.
 
 | XSRF header
 | `X-Atlassian-Token: nocheck`, required by Confluence for the `multipart/form-data` attachment

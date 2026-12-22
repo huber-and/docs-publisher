@@ -27,6 +27,11 @@ image::architecture.png["Architecture overview of Docs Publisher",align="center"
 | Output `confluence`: transforms content into Confluence Storage Format and drives the Confluence
   calls, including change detection and orphan handling. Registered as a `Target` service.
 
+| XWiki output
+| `output-xwiki`
+| Output `xwiki`: converts content into `xwiki/2.1` and publishes it over the XWiki REST API,
+  including change detection, orphan handling and page order. Registered as a `Target` service.
+
 | Maven plugin
 | `docs-maven-plugin`
 | Adapter to the build, goal `docs:publish`. Maps plugin parameters onto a `Configuration`,
@@ -59,11 +64,8 @@ External, from https://github.com/huber-and/atlassian-tools[atlassian-tools]:
 The dependency direction is strictly one way: adapters → inputs and outputs → core, and
 `output-confluence` → `wiki-client`. Nothing in the core references a Maven type or a wiki type,
 which is what keeps the library usable outside a build and open to other wikis. The adapters
-depend on `input-antora` and `output-confluence`, so the common case needs no extra dependency; a
+depend on `input-antora`, `output-confluence` and `output-xwiki`, so these need no extra dependency; a
 further input or output is added to the plugin's or the CLI's classpath and found by name.
-
-NOTE: Planned: `output-xwiki` — output `xwiki`, publishing to XWiki over its REST API. See
-xref:09_09_separate_docs_publisher.adoc[ADR-9].
 
 == Level 2: Inside `docs-publisher-core`
 
@@ -79,7 +81,7 @@ Input and output are resolved *by name* in the constructor, so a misconfiguratio
 content is read. Both go through `java.util.ServiceLoader`, searching the thread context class
 loader first — the Maven plugin realm or the CLI's plugin directory — and the library's own class
 loader second. An unknown name fails with the list of what is available:
-`No target named 'xwiki' found; available: [confluence]`.
+`No target named 'my-wiki' found; available: [confluence, xwiki]`.
 
 The parser can alternatively be named by class (`Configuration.parserClass`), which takes
 precedence over `input`. This is a place where flexibility and safety collide: the class is loaded
@@ -116,7 +118,8 @@ detection, orphan handling — lives behind it.
 
 === LinkResolver
 
-Holds one index over the page trees of *all* mappers, keyed by title and space. `resolve`
+Holds one index over the page trees of *all* mappers, keyed by source file. `sources` returns those
+page trees, for outputs that have to know the address of every page up front. `resolve`
 classifies an href into a `LinkTarget` of one of five kinds:
 
 `PAGE`:: A published wiki page, possibly in another space (`foreign`).
@@ -168,6 +171,36 @@ the two mechanisms that protect the target space:
   successful update and read before the next one.
 * *Orphan handling* in `syncPageStructure`: everything below the root page that the current run
   did not touch is an orphan, reported always and trashed only when `deleteOrphans` is set.
+
+== Level 2: Inside `output-xwiki`
+
+The decisions behind it are in xref:09_10_xwiki_output.adoc[ADR-10].
+
+=== XWikiTarget
+
+The output `xwiki`. `init` assigns the addresses of all pages of all mappers and checks the login.
+`publish` writes the pages of one mapper, creates the home page of the space if it is missing,
+removes orphans and sets the page order. Pages and attachments that did not change are skipped. The
+option `xwiki.wiki` names the wiki of an installation with several wikis, `xwiki` by default.
+
+=== XWikiPageTree and XWikiPageRef
+
+`XWikiPageTree` gives every page of a mapper its address: nested like the navigation and named
+after the source file. Two pages of the same name below one parent get a suffix, with a warning.
+`XWikiPageRef` is such an address, with the escaping for references and for REST paths.
+
+=== XWikiTransformer
+
+Converts an HTML fragment into `xwiki/2.1`: walks the HTML block by block and writes the matching
+markup. Links are written as page references using the `LinkResolver`, admonitions as message
+macros, code blocks as code macros. An element without a counterpart is reduced to its text.
+`XWikiSyntax` holds the escaping rules.
+
+=== XWikiClient
+
+The only component that talks to XWiki, over its REST API with JSON. It follows no redirects,
+retries once on a connection failure or a server error, and reports everything else as an
+`XWikiException` with the status.
 
 == Level 2: Inside `wiki-client` (atlassian-tools)
 

@@ -2,6 +2,7 @@
 !theme plain
 title Docs Publisher - Class Diagram
 set separator none
+left to right direction
 
 skinparam classBackgroundColor #E8F4F8
 skinparam classBorderColor #0066CC
@@ -81,6 +82,7 @@ class LinkResolver {
   {static} +of(sources: Collection<MapperPages>): LinkResolver
   +resolve(currentPage: Path, href: String): Optional<LinkTarget>
   +isWithinAnyRoot(candidate: Path): boolean
+  +sources(): List<MapperPages>
 }
 
 class "LinkResolver.MapperPages" as MapperPages <<record>> {
@@ -173,6 +175,45 @@ note bottom of JiraOptions
 end note
 }
 
+package "io.github.huber_and.docs.xwiki (output-xwiki)" {
+class XWikiTarget {
+  +name(): String = "xwiki"
+  +init(config, parser, resolver): void
+  +publish(mapper, pages): void
+}
+
+class XWikiPageTree <<record>> {
+  +base: XWikiPageRef
+  +hasRoot: boolean
+  +top: List<Entry>
+  +entries: List<Entry>
+}
+
+class XWikiPageRef <<record>> {
+  +wiki: String
+  +spaces: List<String>
+  +name: String
+}
+
+class XWikiTransformer {
+  +transform(page: Page, content: Element): Result
+}
+
+class XWikiClient {
+  +checkLogin(): void
+  +getPage(page): Optional<RemotePage>
+  +putPage(page, title, content): void
+  +deletePage(page): boolean
+  +findPagesBelow(root): List<XWikiPageRef>
+  +getPinnedPages(home): Optional<List<XWikiPageRef>>
+  +setPinnedPages(home, children): void
+  +putAttachment(page, fileName, source): void
+}
+note bottom of XWikiTarget
+  option xwiki.wiki
+end note
+}
+
 Publisher --> Configuration: uses
 Publisher ..> Parser: resolves
 Publisher ..> Target: resolves
@@ -191,6 +232,15 @@ ConfluenceClient --> Transformer: uses
 Transformer <|.. ConfluenceTransformer: implements
 ConfluenceTransformer --> LinkResolver: resolves hrefs
 Transformer --> Result: returns
+
+Target <|.. XWikiTarget: implements
+XWikiTarget --> XWikiPageTree: assigns addresses
+XWikiTarget --> XWikiClient: creates
+XWikiTarget --> XWikiTransformer: creates
+XWikiTarget --> Parser: loads content
+XWikiPageTree --> XWikiPageRef: contains
+Transformer <|.. XWikiTransformer: implements
+XWikiTransformer --> LinkResolver: resolves hrefs
 
 LinkResolver --> MapperPages: indexes
 LinkResolver --> LinkTarget: returns

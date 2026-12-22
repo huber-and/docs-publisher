@@ -40,7 +40,7 @@ The tools in this repository run at **build time**, not as a service. There is n
 socket, no request handling and no multi-tenant state — so the interesting attack surface is not
 a remote one. What matters instead:
 
-**Credentials.** The publisher authenticates against the wiki (Confluence today) with an account that can create,
+**Credentials.** The publisher authenticates against the wiki (Confluence or XWiki) with an account that can create,
 change and delete pages. Anything that could expose those credentials — a log line, an exception
 message, a configuration dump — is treated as a security issue. Accordingly, `username` and
 `password` are configuration-only parameters with no CLI property, so they cannot be passed as
@@ -68,7 +68,7 @@ in a Maven build — but a way to execute code from a source that is *not* build
 be a security issue.
 
 **Destructive operations against the target space.** With `deleteOrphans` enabled, pages that no
-longer exist locally are moved to the Confluence trash. This is scoped to the descendants of the
+longer exist locally are moved to the trash (XWiki: recycle bin). This is scoped to the descendants of the
 configured root page and uses the trash rather than a purge. A way to make the tool delete outside
 that scope, or to purge irrecoverably, is a security issue.
 
@@ -76,6 +76,7 @@ that scope, or to purge irrecoverably, is a security issue.
 
 * Findings that require control over the build configuration, `settings.xml`, or the Maven
   command line — these already grant code execution in any Maven build.
+* Vulnerabilities in XWiki itself. Please report those to the XWiki project.
 * Vulnerabilities in Confluence itself. Please report those to
   [Atlassian](https://www.atlassian.com/trust/security/report-a-vulnerability).
 * Outdated transitive dependencies without a demonstrated impact on this project. Dependency

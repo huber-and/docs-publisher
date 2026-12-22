@@ -89,7 +89,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Q8a
 | `deleteOrphans` is enabled and a page vanished locally
-| The page is moved to the trash, not purged, and can be restored in the wiki (Confluence output).
+| The page is moved to the trash (XWiki: recycle bin), not purged, and can be restored in the wiki.
 
 | Q8b
 | A class name pointing at an arbitrary class is configured as `parserClass`
@@ -115,7 +115,8 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Q10a
 | An operator wants to know what enabling `deleteOrphans` would remove
-| A run with `deleteOrphans=false` lists every affected page as `Would move to trash: …`.
+| A run with `deleteOrphans=false` lists every affected page as `Would move to trash: …`
+  (XWiki: `Would move to recycle bin: …`).
 |===
 
 === Modifiability
@@ -136,13 +137,14 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | Q13
 | The same documentation is to be published to XWiki as well
-| An `output-xwiki` module implements `Target` and registers it as a service; a second mapper
-  configuration with `output=xwiki` publishes the same site. No change to `docs-publisher-core`,
-  `input-antora` or the adapters.
+| `output-xwiki` implements `Target` and registers it as a service; a second run with
+  `output=xwiki` publishes the same site. It took one new method in `docs-publisher-core`
+  (`LinkResolver.sources()`), and the adapters got the dependency.
 |===
 
 NOTE: Q3, Q6, Q7 and Q8b are covered by unit tests — the credential exclusions, the path-traversal
 guard and the parser type check each have their own test class; the latter also covers the
-resolution of inputs and outputs by name. The scenarios that need a live Confluence instance are
+resolution of inputs and outputs by name. For XWiki, Q3, Q3a and the orphan scenarios are unit-tested
+against a simulated server. The scenarios that need a live wiki are
 covered by local integration tests that are excluded from CI, which is a known gap listed in
 xref:11_technical_risks.adoc[].

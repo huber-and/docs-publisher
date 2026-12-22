@@ -11,7 +11,7 @@ Provides a high-level view of the modules and their components:
 - **docs-publisher-core**: Publisher, Configuration, LinkResolver, Page, Attachment and the interfaces Parser, Target, Transformer
 - **input-antora**: AntoraParser (input `antora`)
 - **output-confluence**: ConfluenceTarget (output `confluence`), ConfluenceClient, ConfluenceTransformer, JiraOptions
-- **output-xwiki (planned)**: XWikiTarget (output `xwiki`)
+- **output-xwiki**: XWikiTarget (output `xwiki`), XWikiClient, XWikiTransformer
 - **wiki-client (atlassian-tools)**: PageApi, SpaceApi, ContentAttachmentsApi, ContentPropertiesApi
 
 **Key Relationships**:
@@ -30,6 +30,7 @@ Detailed class structure showing attributes, methods, and relationships, grouped
 - **Configuration.Mapper**: Maps local paths to a `space` (`spaceKey` is a deprecated alias)
 - **Parser & AntoraParser**: Extracts page hierarchies from Antora documentation. Selected by `name()` via ServiceLoader, or via `Configuration.parserClass`; needs a public no-argument constructor plus `init(Configuration)`
 - **Target & ConfluenceTarget**: The output SPI and its Confluence implementation
+- **XWikiTarget, XWikiPageTree, XWikiPageRef, XWikiTransformer, XWikiClient**: The XWiki implementation
 - **ConfluenceClient**: Manages Confluence API interactions and the orphan cleanup
 - **LinkResolver & LinkTarget & Kind**: Resolves an href to a page, anchor, attachment, external or unresolved target
 - **Transformer & ConfluenceTransformer**: Converts content to Confluence format; Jira rendering from `JiraOptions` (options `jira.*`)
@@ -59,11 +60,11 @@ Captures the main use cases and user interactions:
 **Primary Use Cases**:
 - Configure Publisher (URL, credentials, input, output, mappers)
 - Plug In Custom Parser (replace the built-in Antora input)
-- Plug In Custom Output (replace the built-in Confluence output)
+- Plug In Custom Output (replace the built-in outputs)
 - Parse Documentation (extract Antora pages)
 - Resolve Internal Links (rewrite hrefs across mappers and spaces)
 - Transform Content (convert HTML to the wiki's format)
-- Connect to the Wiki (Confluence; XWiki planned)
+- Connect to the Wiki (Confluence or XWiki)
 - Create/Update Pages
 - Upload Attachments (attach files to pages)
 - Set Page Properties
@@ -126,7 +127,7 @@ plantuml -tsvg architecture.puml
 
 1. **Parses** documentation through a pluggable input — Antora-generated HTML today
 2. **Transforms** HTML content into the format of the target wiki
-3. **Publishes** pages and attachments through a pluggable output — Confluence today, XWiki planned
+3. **Publishes** pages and attachments through a pluggable output — Confluence or XWiki
 4. **Manages** page hierarchies and properties
 
 **Key Design Patterns**:
@@ -145,7 +146,7 @@ Configuration
   ├── Input: Input name (default "antora")
   ├── Output: Output name (default "confluence")
   ├── ParserClass: Optional parser class name, takes precedence over Input
-  ├── Options: Input/output-specific settings (e.g. jira.url, jira.rendering, jira.detectLinks)
+  ├── Options: Input/output-specific settings (e.g. jira.url, jira.rendering, jira.detectLinks, xwiki.wiki)
   └── Mappers: List of space mappings
       ├── space: Target space (spaceKey: deprecated alias)
       ├── root: Optional root page
@@ -169,6 +170,8 @@ Root Pages
 The Confluence output's ConfluenceClient integrates with the Confluence REST APIs through `wiki-client` (from atlassian-tools):
 - **v1 API**: ContentAttachmentsApi (for file uploads)
 - **v2 API**: PageApi, SpaceApi, ContentPropertiesApi
+
+The XWiki output's XWikiClient calls the XWiki REST API directly with the HTTP client of the JDK.
 
 ## Error Handling
 

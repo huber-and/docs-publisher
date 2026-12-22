@@ -16,8 +16,12 @@ in their upload comment, prefixed `sha256:` so it stays distinguishable from a c
 by hand.
 
 Comparing hashes of *our own transformation output* — rather than diffing against what the wiki
-returns — is what makes this reliable: Confluence normalises the stored body, so a byte comparison
+returns — is what makes this reliable there: Confluence normalises the stored body, so a byte comparison
 against the remote body would never match.
+
+XWiki returns the source of a page exactly as it was sent. The XWiki output therefore compares title
+and content directly and stores nothing, and it compares attachments by size and SHA-256
+(xref:09_10_xwiki_output.adoc[ADR-10]).
 
 NOTE: The key `page-content-hash` and the prefix `sha256:` kept their names when the publisher left
 atlassian-tools (xref:09_09_separate_docs_publisher.adoc[ADR-9]). Renaming them would make the
@@ -55,12 +59,13 @@ page is still published.
 == Credential Handling
 
 Confidentiality is quality goal 4 in xref:01_introduction_and_goals.adoc[], and it is implemented
-in four places at once:
+in several places at once:
 
 * `username` and `password` are plugin parameters *without* a CLI property, so they cannot be
   passed — and thus logged — as `-D` arguments. The standalone CLI has no `--password` flag at
-  all; it reads the token from `CONFLUENCE_API_TOKEN`, a credentials file or a prompt, see
-  xref:09_08_standalone_cli.adoc[ADR-8].
+  all; it reads the password from the environment, a credentials file or a prompt, see
+  xref:09_08_standalone_cli.adoc[ADR-8]. The variables are named after the output —
+  `CONFLUENCE_API_TOKEN`, `XWIKI_PASSWORD` — so a token for one wiki is never sent to another.
 * The preferred path is a `<server>` entry in `settings.xml`, decrypted through Maven's
   `SettingsDecrypter`, so an encrypted password stays encrypted at rest.
 * `Configuration.password` carries `@ToString.Exclude` *and* `@EqualsAndHashCode.Exclude`;
@@ -78,30 +83,35 @@ the secret rather than the presence of the annotation.
 A documentation link has five possible fates, and getting them apart is what makes the published
 pages feel native rather than pasted:
 
-[options="header",cols="1,2,2"]
+[options="header",cols="1,2,2,2"]
 |===
-| Kind | Source example | Result in the Confluence output
+| Kind | Source example | Result in the Confluence output | Result in the XWiki output
 
 | `PAGE`
 | `xref:05_building_block_view.adoc[]`
 | A link to the page, by title and space — in Confluence an `ac:link`. Across spaces when the
   target is `foreign`.
+| A link to the page by its address, `doc:DP.Architecture.…`.
 
 | `ANCHOR`
-| `<<section-concepts>>`
+| `<<_path_safety>>`
 | Link to the fragment within the page.
+| Link with the parameter `anchor`.
 
 | `ATTACHMENT`
 | `+link:spec.pdf[]+`
 | `ri:attachment` reference; the file is uploaded alongside the page.
+| `attach:` reference; the file is uploaded alongside the page.
 
 | `EXTERNAL`
 | `https://arc42.org`
 | Left untouched.
+| `url:` or `mailto:` link. Other schemes such as `javascript:` are dropped, the text is kept.
 
 | `UNRESOLVED`
 | A link to a page that is not published
 | Link text kept, link dropped, counted in the per-page report.
+| Link text kept, link dropped, with a warning per link.
 |===
 
 The counts appear in the build log per page, which turns "did my links survive?" into something
@@ -123,6 +133,14 @@ doc.outputSettings().escapeMode(Entities.EscapeMode.xhtml);   // keep entities X
 Switching off pretty-printing is not cosmetic: it is what keeps whitespace inside code blocks
 intact.
 
+== Escaping in XWiki
+
+Wiki markup has the opposite problem: ordinary text can turn into markup. A `*` at the start of a line
+becomes a list, and `{{…}}` in a sentence runs a macro. The XWiki output escapes all text it writes,
+in every place by the rules of that place — link labels, for example, are parsed twice and have to be
+escaped twice. In addition, the pages are written with enforced required rights, so script code that
+got through would not run with the rights of the publishing account.
+
 == Error Handling and Logging
 
 The unit of failure is the mapper, not the build. Errors are logged where they happen, collected,
@@ -143,7 +161,7 @@ Log levels carry meaning:
 There are two extension points, one per side of the pipeline:
 
 `Parser` (input):: reads a source format into a page tree. Built in: `antora`.
-`Target` (output):: writes a page tree into a wiki. Built in: `confluence`; `xwiki` is planned.
+`Target` (output):: writes a page tree into a wiki. Built in: `confluence` and `xwiki`.
 
 Both follow the same mechanism. An implementation has a public no-argument constructor, returns
 its name from `name()`, and is registered in
@@ -159,7 +177,7 @@ travel in the `options` map — `<options>` in the plugin, `--option key=value` 
 CLI — and each implementation reads its own keys. The Confluence output reads `jira.url`,
 `jira.rendering` (`macro`, `link` or `none`) and `jira.detectLinks`; the plugin parameters
 `jiraUrl`, `jiraRendering` and `jiraDetectLinks` and their CLI counterparts are shortcuts for
-them.
+them. The XWiki output reads `xwiki.wiki`, the name of the wiki in an installation with several.
 
 For parsers there is a second way: naming the class in `parserClass`, which takes precedence over
 `input`. Resolution is hardened against the obvious failure mode — a typo in the class name loads

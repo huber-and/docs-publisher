@@ -30,7 +30,8 @@ ifndef::imagesdir[:imagesdir: ../images]
 
 | R3
 | *Page titles must be unique per space.* Confluence identifies pages by title within a space, and
-  the link index is keyed the same way — for every output, not only Confluence. Two documentation pages with the same title collide.
+  the Confluence output addresses link targets the same way. Two documentation pages with the same title
+  collide. The XWiki output is not affected, it addresses pages by file name.
 | Duplicates surface as pages overwriting each other. Not currently detected or reported —
   see debt D3.
 | medium
@@ -71,6 +72,13 @@ ifndef::imagesdir[:imagesdir: ../images]
   class name are still accepted. Content hash keys are unchanged, so the switch costs no page
   versions.
 | low
+
+| R9
+| *XWiki behaves differently in other versions.* The output was developed against 18.10.1 only, and
+  the REST resource for the page order is marked unstable by XWiki.
+| The rest uses long-standing parts of the REST API. If the resource for the page order is missing,
+  the run logs a warning and publishes anyway. A changed one fails after the pages are written.
+| medium
 |===
 
 == Technical Debt
@@ -90,17 +98,16 @@ ifndef::imagesdir[:imagesdir: ../images]
   still have no covering unit test.
 
 | D2
-| *Only one output exists.* The `Target` SPI is in place, but Confluence is still its only
-  implementation; the XWiki output is planned, not built.
-| The SPI has not been proven against a second wiki, so it may still need to change when
-  `output-xwiki` arrives. Users who need an open-source or EU-hosted wiki cannot use the tool yet.
+| *The XWiki output runs against no real wiki in CI.* Its unit tests use a simulated server, and
+  publishing to a real XWiki happens by hand against a local one.
+| A change in XWiki, or a wrong assumption in the simulated server, is only noticed by hand.
   (The former D2, Maven as the only entry point, is resolved by the CLI, see
   xref:09_08_standalone_cli.adoc[ADR-8].)
 
 | D3
-| *Duplicate page titles are not detected.* The link index silently keeps one entry per
-  title/space pair.
-| Two pages with the same title in one space overwrite each other without a warning. A check
+| *Duplicate page titles are not detected.* Nothing checks whether a title occurs twice in a
+  space.
+| Two pages with the same title in one Confluence space overwrite each other without a warning. A check
   during index construction would turn this into a reported error.
 
 | D4

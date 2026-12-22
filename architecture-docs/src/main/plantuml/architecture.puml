@@ -33,9 +33,13 @@ package "output-confluence" {
   component [JiraOptions] as jira
 }
 
-package "output-xwiki (planned)" #F5F5F5 {
-  component [XWikiTarget\n(output "xwiki")] as xwiki_target #FFFFFF
+package "output-xwiki" {
+  component [XWikiTarget\n(output "xwiki")] as xwiki_target
+  component [XWikiClient] as xwiki_client
+  component [XWikiTransformer] as xwiki_transformer
 }
+
+cloud "XWiki REST API" as xwiki_api
 
 package "wiki-client (atlassian-tools)" {
   component [PageApi] as page_api
@@ -56,7 +60,14 @@ parser_iface <|-- antora_parser: implements
 antora_parser --> page: creates
 
 target_iface <|-- confluence_target: implements
-target_iface <|.. xwiki_target: implements
+target_iface <|-- xwiki_target: implements
+xwiki_target --> parser_iface: loads content
+xwiki_target --> xwiki_transformer: uses
+xwiki_target --> xwiki_client: uses
+transformer_iface <|-- xwiki_transformer: implements
+xwiki_transformer --> link_resolver: resolves internal links
+xwiki_transformer --> attachment: extracts
+xwiki_client --> xwiki_api: calls
 confluence_target --> client: creates
 confluence_target --> jira: reads options
 client --> parser_iface: loads content

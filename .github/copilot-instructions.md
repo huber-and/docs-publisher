@@ -31,6 +31,7 @@ Modules depend on each other in this order:
 ```
                     ┌→  input-antora  ───────┐
 docs-publisher-core ┤                        ├→  docs-maven-plugin, docs-cli
+                    ├→  output-xwiki  ───────┤
                     └→  output-confluence  ──┘
                           ↑ wiki-client (external, from atlassian-tools)
 
@@ -45,7 +46,7 @@ architecture-docs (demo, published with docs-maven-plugin, excluded from Central
 - The publish runs in two phases: parse all mappers → build the `LinkResolver` → `target.init(...)` → `target.publish(mapper, pages)` per mapper.
 - `Configuration.parserClass` (FQCN) still works and takes precedence over `input`; it is resolved without running static initializers and only instantiated after it is verified to implement `Parser`. The legacy name `io.github.huber_and.atlassian.wiki.parser.AntoraParser` maps to input `antora`.
 - `Configuration` / `Configuration.Mapper` are plain Lombok `@Data` classes; `Configuration.debug = true` enables a **dry-run** that skips all actual writes. `Configuration.options` holds input/output-specific settings (e.g. `jira.url`). `Mapper.space` replaced `spaceKey`, which is still accepted as a deprecated alias.
-- `Utils.retry(operation, maxRetries)` is used around every API call; always wrap new API calls with it.
+- `Utils.retry(operation, maxRetries)` is used around every Confluence API call; always wrap new ones with it.
 
 ### `input-antora`
 - `AntoraParser` (input `antora`, registered in `META-INF/services/io.github.huber_and.docs.parser.Parser`) — reads an Antora HTML site, parses the navigation menu from `index.html`, and builds a `Page` tree.
@@ -57,6 +58,13 @@ architecture-docs (demo, published with docs-maven-plugin, excluded from Central
 - `JiraOptions.fromOptions(...)` reads the options `jira.url`, `jira.rendering` (`macro|link|none`), `jira.detectLinks`.
 - Change detection is hash-based and split in two: the page body is compared against the `page-content-hash` page property, each attachment against the SHA-256 stored in its own `comment` field (`sha256:<hex>`). The two decisions are independent — a changed image is published even when the body is unchanged. **Do not rename the property key or the prefix** — that would republish every page on the next run.
 - After every mapper run, `ConfluenceClient` reconciles the remote subtree below `<root>` with the local page tree: descendants not touched by the run are orphans and are moved to the trash unless `Mapper.deleteOrphans` is `false`, in which case they are only logged. Orphans are deleted deepest-first, because trashing a page takes its descendants with it.
+
+### `output-xwiki`
+- `XWikiTarget` (output `xwiki`, registered like the Confluence one; option `xwiki.wiki`). Pages are compared by title and content, attachments by size and SHA-256; no hash is stored. See ADR-10 in `architecture-docs`.
+- `XWikiTransformer` — converts Jsoup `Element` content into `xwiki/2.1`. All text goes through `XWikiSyntax`; never pass source HTML or unescaped text through, because it could run a macro.
+- `XWikiPageTree` / `XWikiPageRef` — page addresses, nested like the navigation and named after the source file.
+- `XWikiClient` — REST calls with the JDK `HttpClient`; retries once itself.
+- `local/compose.yml` starts a local XWiki for manual tests.
 
 ### `docs-maven-plugin`
 - Single Mojo: `PagePublisherMojo` (goal `docs:publish`, default phase `NONE`). Properties use the `docs.` prefix (`docs.skip`, `docs.input`, `docs.output`, `docs.parserClass`, `docs.jira*`).
@@ -73,6 +81,7 @@ architecture-docs (demo, published with docs-maven-plugin, excluded from Central
 | `docs-publisher-core` | `io.github.huber_and.docs` (+ `.parser`, `.target`, `.transformer`, `.util`) |
 | `input-antora` | `io.github.huber_and.docs.antora` |
 | `output-confluence` | `io.github.huber_and.docs.confluence` |
+| `output-xwiki` | `io.github.huber_and.docs.xwiki` |
 | `docs-maven-plugin` | `io.github.huber_and.docs.maven` |
 | `docs-cli` | `io.github.huber_and.docs.cli` |
 | `wiki-client` (external, generated) | `net.atlassian.wiki.rest` |

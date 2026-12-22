@@ -6,7 +6,8 @@
 A standalone command-line tool, `docs-publisher`, for publishing documentation to a wiki —
 Confluence by default — for Gradle projects, plain scripts, and CI pipelines that don't use Maven.
 It is a thin wrapper around [`docs-publisher-core`](../docs-publisher-core) with the
-[`antora`](../input-antora) input and the [`confluence`](../output-confluence) output: no
+[`antora`](../input-antora) input and the [`confluence`](../output-confluence) and
+[`xwiki`](../output-xwiki) outputs: no
 functionality lives here that isn't already in those libraries.
 
 > Moved from `io.github.huber-and.atlassian:atlassian-cli` (atlassian-tools ≤ 0.3.x): the
@@ -96,6 +97,19 @@ java -jar docs-cli.jar \
   --root "Architecture"
 ```
 
+Publish to XWiki instead of Confluence:
+
+```bash
+export XWIKI_USERNAME=publisher
+export XWIKI_PASSWORD=...
+java -jar docs-cli.jar \
+  --output xwiki \
+  --url https://wiki.example.com/xwiki \
+  --space DOCS \
+  --path build/site \
+  --root "Architecture"
+```
+
 Publish several mappers from one YAML file:
 
 ```bash
@@ -131,14 +145,14 @@ options given on the command line override the corresponding value in the file.
 | Option | Description |
 | :--- | :--- |
 | `--url <url>` | Base URL of the target wiki. Required. |
-| `--space <space>` | Space to publish to (Confluence: the space key). Single-mapper mode. `--space-key` is accepted as the former name. |
+| `--space <space>` | Space to publish to (Confluence: the space key; XWiki: the space, with dots between nested ones). Single-mapper mode. `--space-key` is accepted as the former name. |
 | `--path <path>` | Local directory to publish. Single-mapper mode. |
 | `--root <title>` | Title of the root page to publish under. Optional. |
 | `--delete-orphans` / `--no-delete-orphans` | Whether pages that no longer exist locally are moved to the trash. Defaults to `true`, matching the library. |
 | `--config <file.yaml>` | Read one or more mappers from a YAML file. Cannot be combined with the single-mapper flags above. |
 | `--input <name>` | Input that reads the local content. Default: `antora`. |
-| `--output <name>` | Output the content is published to. Default: `confluence`. |
-| `--option <key>=<value>` | Input- or output-specific option, e.g. `jira.url=https://example.atlassian.net`. Repeatable. |
+| `--output <name>` | Output the content is published to: `confluence` (default) or `xwiki`. |
+| `--option <key>=<value>` | Input- or output-specific option, e.g. `jira.url=https://example.atlassian.net` or `xwiki.wiki=<name>`. Repeatable. |
 | `--parser-class <fqcn>` | Fully qualified name of a `Parser` that is not registered as an input. Takes precedence over `--input`. |
 | `--jira-url <url>` | Confluence output: Jira base URL. Required for `--jira-rendering link` and `--jira-detect-links`. |
 | `--jira-rendering <mode>` | Confluence output: how Jira issue keys are rendered: `macro` (Jira macro with key and status, default), `link` (plain link to `<jira-url>/browse/KEY`) or `none`. |
@@ -161,7 +175,11 @@ are worse than a scrubbed CI log.
 
 Credentials are resolved in this order:
 
-1. **Environment variables** `CONFLUENCE_USERNAME` / `CONFLUENCE_API_TOKEN` — the CI-friendly path.
+1. **Environment variables** — the CI-friendly path. They are named after the output, so a token
+   meant for one wiki is never sent to another:
+   - `confluence`: `CONFLUENCE_USERNAME` / `CONFLUENCE_API_TOKEN`
+   - `xwiki`: `XWIKI_USERNAME` / `XWIKI_PASSWORD`
+   - any other output: `<OUTPUT>_USERNAME` / `<OUTPUT>_PASSWORD`, in upper case
 2. **`--credentials-file <file>`** — a small properties file:
    ```properties
    username=you@example.com

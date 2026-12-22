@@ -8,7 +8,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 *Context*: The publisher started in `huber-and/atlassian-tools`, a repository meant to collect
 tools for Atlassian products. It has since become a product of its own, and its scope no longer
 matches that home: XWiki — an open-source wiki with a REST API, and the wiki of the openDesk
-suite — is planned as a second output, as a European alternative to Confluence, and inputs other
+suite — was planned as a second output, as a European alternative to Confluence, and inputs other
 than an Antora site are conceivable. Under the name "atlassian" both would be misleading, and the
 library hard-wired Confluence into every user's dependency tree, because the output was not a
 seam the way the parser already was (xref:09_06_pluggable_parser.adoc[ADR-6]).
@@ -21,7 +21,7 @@ and output as equal extension points:
   `name()` as well. Implementations register in `META-INF/services`.
 * `Publisher` selects both by name through `java.util.ServiceLoader` (thread context class
   loader first, then the library's own) in its constructor, so a misspelt name fails before
-  anything is read: `No target named 'xwiki' found; available: [confluence]`. `input` defaults
+  anything is read: `No target named 'my-wiki' found; available: [confluence, xwiki]`. `input` defaults
   to `antora`, `output` to `confluence`.
 * `parserClass` stays, resolved defensively as before, and takes precedence over `input`. The old
   class name `io.github.huber_and.atlassian.wiki.parser.AntoraParser` is mapped to the input
@@ -53,10 +53,10 @@ Keep everything in one repository and add XWiki there:: Least work now, but the 
   Confluence or not.
 
 *Consequences*: A new output is a new module plus a service registration — XWiki (`output-xwiki`)
-is the first planned one — with no change to the core, the adapters or the inputs. Users only pull
+is the first one, see xref:09_10_xwiki_output.adoc[ADR-10] — with no change to the core, the adapters or the inputs. Users only pull
 in the outputs they use. Existing users have to move to the new coordinates once; the old
 artifacts in atlassian-tools get a final relocation release pointing here, with a migration note
-(`atlassian:publish` → `docs:publish`, `atlassian.*` properties → `docs.*`, `spaceKey` → `space`,
+(`atlassian:publish` → `docs:publish`, `+atlassian.*+` properties → `+docs.*+`, `spaceKey` → `space`,
 Jira settings → options). Because the content hash keys are unchanged, that move costs no page
 versions in an existing space. Cost: two repositories to maintain, and `wiki-client` versions are
 now consumed across a repository boundary rather than in lockstep through `+${revision}+`.
