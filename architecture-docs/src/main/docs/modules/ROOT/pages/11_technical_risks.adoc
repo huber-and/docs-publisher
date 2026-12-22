@@ -74,7 +74,7 @@ ifndef::imagesdir[:imagesdir: ../images]
 | low
 
 | R9
-| *XWiki behaves differently in other versions.* The output was developed against 18.10.1 only, and
+| *XWiki behaves differently in other versions.* The output has only been tested against 18.10.1 and 18.4.8, and
   the REST resource for the page order is marked unstable by XWiki.
 | The rest uses long-standing parts of the REST API. If the resource for the page order is missing,
   the run logs a warning and publishes anyway. A changed one fails after the pages are written.

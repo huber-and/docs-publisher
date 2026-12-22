@@ -222,7 +222,7 @@ Select the output `xwiki` and point `url` at the wiki, including its context pat
 
 `space` is the page at the top of the page tree and is created if it does not exist. In an installation with several
 wikis, the option `xwiki.wiki` names the one to publish to. The account needs edit rights on the space. Developed and
-tested against XWiki 18.10.1; keeping the page order needs 16.4.7, 16.10.5, 17.2 or later. Known differences to the
+tested against XWiki 18.10.1 and 18.4.8; keeping the page order needs 16.4.7, 16.10.5, 17.2 or later. Known differences to the
 source: NOTE and TIP look alike, as do WARNING and CAUTION, collapsible blocks are always open, and nested ordered
 lists count 1, 2, 3. The reasoning is in
 [ADR-10](architecture-docs/src/main/docs/modules/ROOT/pages/09_10_xwiki_output.adoc).

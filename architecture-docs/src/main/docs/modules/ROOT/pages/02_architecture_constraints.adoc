@@ -46,7 +46,7 @@ TC1, TC2 and TC6 apply to the whole system. TC3 to TC5 are constraints of the Co
 
 | TC7
 | XWiki REST API
-| Needs a reachable XWiki with its standard REST API. Developed and tested against 18.10.1 only.
+| Needs a reachable XWiki with its standard REST API. Developed against 18.10.1, also tested against 18.4.8.
   Keeping the page order needs 16.4.7, 16.10.5, 17.2 or later.
 
 | TC8
