@@ -22,8 +22,7 @@ places by the workflows in this repository. Chapter 5 in all of them, side by si
 | **[Open the site →](https://huber-and.github.io/docs-publisher)** | **[Open it in Confluence →](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture)** | **[Open it in XWiki →](https://huber-and.cloud.xwiki.com/xwiki/bin/view/docs-publisher/Architecture/)** |
 
 In both wikis, navigation becomes a page tree, the diagram becomes an attachment, internal links keep working —
-and pages whose content has not changed are left untouched, so the page history stays readable. The XWiki
-instance is kindly provided by [XWiki](https://www.xwiki.com/).
+and pages whose content has not changed are left untouched, so the page history stays readable.
 
 ### Writing the documentation
 
@@ -261,6 +260,16 @@ To build a specific module:
 ```bash
 mvn -pl docs-publisher-core clean install
 ```
+
+## Thanks
+
+Many thanks to the companies that provide the wikis this project publishes its documentation to, free
+of charge:
+
+- [Atlassian](https://www.atlassian.com/) for the
+  [Confluence site](https://the-hubers.atlassian.net/wiki/spaces/DP/pages/117342209/Architecture)
+- [XWiki](https://www.xwiki.com/) for the
+  [XWiki instance](https://huber-and.cloud.xwiki.com/xwiki/bin/view/docs-publisher/Architecture/)
 
 ## License
 
