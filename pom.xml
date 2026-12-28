@@ -18,12 +18,12 @@
 		<maven.compiler.target>21</maven.compiler.target>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-		<enforcer.plugin.version>3.7.0</enforcer.plugin.version>
+		<enforcer.plugin.version>3.8.0</enforcer.plugin.version>
 		<flatten.plugin.version>1.10.1</flatten.plugin.version>
 		<gpg.plugin.version>3.2.8</gpg.plugin.version>
 		<javadoc.plugin.version>3.12.0</javadoc.plugin.version>
 		<maven-plugin.version>3.10.3</maven-plugin.version>
-		<source.plugin.version>3.4.0</source.plugin.version>
+		<source.plugin.version>3.5.0</source.plugin.version>
 		<surefire.plugin.version>3.7.0</surefire.plugin.version>
 		<compiler.plugin.version>3.16.0</compiler.plugin.version>
 		<jacoco.plugin.version>0.8.16</jacoco.plugin.version>
@@ -46,7 +46,7 @@
 		<swagger-annotations.version>2.2.55</swagger-annotations.version>
 		<httpclient5.version>5.7</httpclient5.version>
 		<!-- Confluence REST client from huber-and/atlassian-tools (Maven Central) -->
-		<wiki-client.version>0.3.1</wiki-client.version>
+		<wiki-client.version>0.4.0</wiki-client.version>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
